@@ -271,7 +271,8 @@ const PATHS = {
   tools:'M14 7a3 3 0 0 0 4 3l3 3-4 4-3-3a3 3 0 0 0-3-4M10.5 10.5 4 17a2 2 0 0 0 3 3l6.5-6.5M14 7l-3-3',
   helmet:'M4 14a8 8 0 0 1 16 0M3 14h18v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 6V4M9 14V9h6v5',
   ruler:'M15.5 3.5 3.5 15.5l5 5 12-12zM7 12l2 2M10 9l2 2M13 6l2 2',
-  kanban:'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v7h-4z'
+  kanban:'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v7h-4z',
+  users:'M9 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 5.5a3 3 0 0 1 0 6M18 20a5.5 5.5 0 0 0-3-5'
 };
 function ic(name, size){
   const p=PATHS[name]; if(!p) return '';
@@ -298,12 +299,13 @@ const MOD = {
   solicitudes: {label:'Solicitudes',          ic:'check',        file:'Masterband_Solicitudes.html',     code:'MB-07', desc:'Aprueba solicitudes de clientes'},
   evaluacion:  {label:'Evaluación',           ic:'star',         file:'Masterband_Evaluacion.html',       code:'MB-03', desc:'Evalúa el desempeño del equipo'},
   desempeno:   {label:'Mi Desempeño',         ic:'chart',        file:'Masterband_MiDesempeno.html',     code:'MB-04', desc:'Tus indicadores y registros'},
-  tablero:     {label:'Tablero de Trabajos',  ic:'kanban',       file:'Masterband_Tablero.html',         code:'MB-08', desc:'Control visual de trabajos en ejecución'}
+  tablero:     {label:'Tablero de Trabajos',  ic:'kanban',       file:'Masterband_Tablero.html',         code:'MB-08', desc:'Control visual de trabajos en ejecución'},
+  colaboradores:{label:'Colaboradores',       ic:'users',        file:'Masterband_Colaboradores.html',   code:'MB-09', desc:'Carga el CSV y actualiza el listado de personal'}
 };
 
 /* Qué ve cada rol (en orden del menú) */
 const NAV = {
-  gerencia:   ['inicio','calendario','tablero','ots','programacion','ordenes','solicitudes','cotizador','evaluacion'],
+  gerencia:   ['inicio','calendario','tablero','ots','programacion','ordenes','solicitudes','cotizador','evaluacion','colaboradores'],
   ingeniero:  ['inicio','calendario','tablero','ots','programacion','desempeno'],
   supervisor: ['inicio','calendario','tablero','programacion','desempeno'],
   dibujante:  ['inicio','desempeno']
@@ -312,6 +314,7 @@ const NAV = {
 const SECCIONES = [
   {lbl:'Principal',  ic:'home', keys:['inicio','calendario']},
   {lbl:'Operación',  ic:'grid', keys:['tablero','ots','programacion','ordenes','solicitudes','cotizador','evaluacion']},
+  {lbl:'Administración', ic:'users', keys:['colaboradores']},
   {lbl:'Mi espacio', ic:'user', keys:['desempeno']}
 ];
 

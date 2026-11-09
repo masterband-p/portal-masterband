@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Masterband · Colaboradores</title>
+<style>
+  :root{
+    --rojo:#C0001A; --rojo-d:#8f0013; --rojo-l:#F5E6E9;
+    --ink:#1A1D23; --dim:#6B7280; --mut:#9AA1AC;
+    --bg:#F4F5F7; --surface:#FFFFFF; --border:#E6E8EC;
+    --verde:#1E9E57; --verde-l:#E7F6EE; --azul:#3B6FD4; --azul-l:#E8EFFB;
+    --amber:#B45309; --amber-l:#FEF3C7;
+    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
+    --sh:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh}
+  .topbar{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 22px}
+  .brand{font-weight:800;font-size:15px}
+  .brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+  .wrap{max-width:1500px;margin:0 auto;padding:20px 22px 60px}
+  .title{font-size:20px;font-weight:800}
+  .subtitle{color:var(--mut);font-size:13px;margin-top:2px}
+
+  /* Carga CSV */
+  .upbox{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin:18px 0;box-shadow:var(--sh)}
+  .upbox h3{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:12px}
+  .drop{border:2px dashed var(--border);border-radius:12px;padding:26px 18px;text-align:center;color:var(--mut);font-size:13.5px;cursor:pointer;background:#FAFBFC;transition:border-color .2s,color .2s}
+  .drop:hover,.drop.over{border-color:var(--rojo);color:var(--rojo-d)}
+  .drop b{color:var(--ink)}
+  .prev{margin-top:14px;display:none}
+  .prev.on{display:block}
+  .prev-row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:#F7F8FA;border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+  .pill{font-size:12.5px;font-weight:700;color:var(--dim)}
+  .pill b{color:var(--ink);font-size:15px}
+  .note{font-size:12px;color:var(--amber);background:var(--amber-l);border:1px solid #F0C040;border-radius:8px;padding:8px 12px;margin-top:10px}
+  .mrow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .btn{border:none;border-radius:9px;padding:11px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--font)}
+  .btn.ok{background:var(--verde);color:#fff} .btn.ok.busy{opacity:.6;pointer-events:none}
+  .btn.no{background:#fff;border:1px solid var(--border);color:var(--dim)}
+
+  /* Barra de herramientas del listado */
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:18px 0 12px}
+  .search{flex:1;min-width:220px;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 14px;font-size:13px;font-family:var(--font);outline:none;box-shadow:var(--sh)}
+  .fbtn{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--dim);cursor:pointer}
+  .fbtn.on{background:var(--rojo-l);border-color:#E7B9C1;color:var(--rojo-d)}
+  .count{margin-left:auto;font-size:12.5px;color:var(--dim)}
+  .count b{color:var(--ink)}
+
+  /* Tabla */
+  .tcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--sh)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#F7F8FA;text-align:left;padding:11px 14px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:10px 14px;border-bottom:1px solid #F0F1F3;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#FAFBFC}
+  .nm{font-weight:700}
+  .badge{font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .badge.act{background:var(--verde-l);color:#15733f}
+  .badge.ret{background:#F1F2F4;color:var(--dim)}
+  .tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--azul-l);color:#2451a6}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:28px}
+
+  #toast{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+  .tst{background:#14161C;color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .tst.ok{background:#1E7A3E} .tst.err{background:#B42318}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="topbar" id="topbar">
+  <div class="brand">Masterband S.A.S.<small>Colaboradores</small></div>
+</div>
+
+<div class="wrap" id="app">
+  <div>
+    <div class="title">Colaboradores</div>
+    <div class="subtitle">Sube el archivo .csv de personal y el listado se actualiza automáticamente</div>
+  </div>
+
+  <!-- Carga del CSV -->
+  <div class="upbox">
+    <h3>Actualizar listado desde CSV</h3>
+    <div class="drop" id="drop">
+      📄 Arrastra aquí tu archivo <b>.csv</b> o toca para seleccionarlo
+      <input type="file" id="file" accept=".csv,text/csv" style="display:none">
+    </div>
+    <div class="note">Por seguridad, la columna <b>Salario mensual</b> no se sube ni se guarda: se descarta en tu navegador antes de enviar.</div>
+    <div class="prev" id="prev">
+      <div class="prev-row">
+        <span class="pill"><b id="p-total">0</b> colaboradores</span>
+        <span class="pill"><b id="p-act">0</b> activos</span>
+        <span class="pill"><b id="p-ret">0</b> retirados</span>
+        <span class="pill" id="p-arch" style="color:var(--mut)"></span>
+      </div>
+      <div class="mrow">
+        <button class="btn ok" id="btn-cargar" onclick="confirmarCarga()">✓ Reemplazar listado con este archivo</button>
+        <button class="btn no" onclick="cancelarPrev()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Listado -->
+  <div class="tools">
+    <input class="search" id="q" placeholder="Buscar por nombre, cargo, correo o cédula..." oninput="render()">
+    <button class="fbtn on" id="f-todos" onclick="setEstado('todos')">Todos</button>
+    <button class="fbtn" id="f-act" onclick="setEstado('activos')">Activos</button>
+    <button class="fbtn" id="f-ret" onclick="setEstado('retirados')">Retirados</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <div class="tcard">
+    <table>
+      <thead><tr>
+        <th>Nombre</th><th>Cargo</th><th>Área</th><th>Rol</th><th>Correo</th>
+        <th>Contrato</th><th>Ingreso</th><th>Estado</th>
+      </tr></thead>
+      <tbody id="tbody"><tr><td colspan="8" class="empty">Cargando…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+let COLABS = [];       // listado actual (del servidor)
+let pendientes = null; // filas parseadas del CSV, listas para subir
+let estadoFiltro = 'todos';
+
+/* ---------- TOAST ---------- */
+function toast(msg, tipo){
+  const c=document.getElementById('toast'); if(!c) return;
+  const d=document.createElement('div'); d.className='tst '+(tipo||''); d.textContent=msg;
+  c.appendChild(d); setTimeout(()=>{ d.style.opacity='0'; d.style.transition='opacity .4s'; setTimeout(()=>d.remove(),400); }, 3400);
+}
+
+/* ---------- PARSER CSV (respeta comillas y comas internas) ---------- */
+function parseCSV(text){
+  const rows=[]; let row=[], val='', q=false;
+  text = text.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){ val+='"'; i++; } else q=false; }
+      else val+=ch;
+    } else {
+      if(ch==='"') q=true;
+      else if(ch===','){ row.push(val); val=''; }
+      else if(ch==='\n'){ row.push(val); rows.push(row); row=[]; val=''; }
+      else val+=ch;
+    }
+  }
+  if(val.length || row.length){ row.push(val); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ''));
+}
+
+// Normaliza un encabezado a su clave canónica (y marca el salario para descartarlo)
+function claveCol(h){
+  const n = String(h||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+  if(n==='nombre') return 'nombre';
+  if(n==='cargo') return 'cargo';
+  if(n==='area') return 'area';
+  if(n==='rol') return 'rol';
+  if(n==='usuario') return 'usuario';
+  if(n==='correo') return 'correo';
+  if(n==='categoria') return 'categoria';
+  if(n.indexOf('salario')>=0) return '__salario__';   // ← se descarta
+  if(n.indexOf('centro')>=0) return 'centro';
+  if(n.indexOf('contrato')>=0) return 'contrato';
+  if(n.indexOf('ingreso')>=0) return 'ingreso';
+  if(n.indexOf('retiro')>=0) return 'retiro';
+  if(n.indexOf('cedula')>=0) return 'cedula';
+  return null;
+}
+
+/* ---------- CARGA DEL ARCHIVO ---------- */
+function manejarArchivo(file){
+  if(!file) return;
+  if(!/\.csv$/i.test(file.name) && file.type.indexOf('csv')<0){ toast('Debe ser un archivo .csv', 'err'); return; }
+  const r=new FileReader();
+  r.onload = e => {
+    try{
+      const filas = parseCSV(e.target.result);
+      if(filas.length < 2){ toast('El CSV no tiene datos', 'err'); return; }
+      const encab = filas[0].map(claveCol);
+      const objetos = [];
+      for(let i=1;i<filas.length;i++){
+        const f=filas[i]; const o={};
+        encab.forEach((k, c)=>{ if(k && k!=='__salario__') o[k] = String(f[c]||'').trim(); });
+        if((o.nombre||'').trim()) objetos.push(o);
+      }
+      if(!objetos.length){ toast('No se reconocieron colaboradores (revisa la columna Nombre)', 'err'); return; }
+      pendientes = objetos;
+      const act = objetos.filter(o=>!(o.retiro||'').trim()).length;
+      document.getElementById('p-total').textContent = objetos.length;
+      document.getElementById('p-act').textContent   = act;
+      document.getElementById('p-ret').textContent   = objetos.length - act;
+      document.getElementById('p-arch').textContent  = '📄 ' + file.name;
+      document.getElementById('prev').classList.add('on');
+      toast('Archivo leído: ' + objetos.length + ' colaboradores. Revisa y confirma.', 'ok');
+    }catch(err){ toast('No se pudo leer el CSV: '+err.message, 'err'); }
+  };
+  r.readAsText(file, 'UTF-8');
+}
+function cancelarPrev(){ pendientes=null; document.getElementById('prev').classList.remove('on'); document.getElementById('file').value=''; }
+
+function confirmarCarga(){
+  if(!pendientes || !pendientes.length) return;
+  if(!confirm('Esto reemplaza TODO el listado actual con el contenido del archivo ('+pendientes.length+' colaboradores). ¿Continuar?')) return;
+  const btn=document.getElementById('btn-cargar'); btn.classList.add('busy'); btn.textContent='Subiendo...';
+  fetch(BACKEND, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ tabla:'subir_colaboradores', datos: JSON.stringify(pendientes) }) })
+    .then(r=>r.json())
+    .then(d=>{
+      if(!d.ok) throw new Error(d.error||'No se pudo actualizar');
+      toast('✓ Listado actualizado: '+d.total+' colaboradores ('+(d.activos||0)+' activos)', 'ok');
+      cancelarPrev();
+      cargar();
+    })
+    .catch(e=>{ toast('✕ '+e.message, 'err'); btn.classList.remove('busy'); btn.textContent='✓ Reemplazar listado con este archivo'; });
+}
+
+/* ---------- LISTADO ---------- */
+async function cargar(){
+  try{
+    const res = await fetch(BACKEND + '?tabla=colaboradores&nocache=' + Date.now(), {cache:'no-store'});
+    const d = await res.json();
+    COLABS = (d && d.ok && Array.isArray(d.colaboradores)) ? d.colaboradores : [];
+    render();
+  }catch(e){
+    document.getElementById('tbody').innerHTML = '<tr><td colspan="8" class="empty">No se pudo cargar el listado</td></tr>';
+  }
+}
+function val(o, ...keys){ for(const k of keys){ if(o[k]!=null && String(o[k]).trim()!=='') return String(o[k]).trim(); } return ''; }
+function esActivo(o){ return !val(o,'Fecha retiro','retiro') && String(val(o,'Estado')).toUpperCase()!=='RETIRADO'; }
+function setEstado(e){ estadoFiltro=e;
+  document.getElementById('f-todos').classList.toggle('on', e==='todos');
+  document.getElementById('f-act').classList.toggle('on', e==='activos');
+  document.getElementById('f-ret').classList.toggle('on', e==='retirados');
+  render();
+}
+function render(){
+  const q = (document.getElementById('q').value||'').toLowerCase().trim();
+  let lista = COLABS.slice();
+  if(estadoFiltro==='activos')   lista = lista.filter(esActivo);
+  if(estadoFiltro==='retirados') lista = lista.filter(o=>!esActivo(o));
+  if(q) lista = lista.filter(o =>
+    (val(o,'Nombre')+' '+val(o,'Cargo')+' '+val(o,'Correo')+' '+val(o,'Cédula','Cedula')+' '+val(o,'Área','Area')).toLowerCase().includes(q)
+  );
+
+  const act = COLABS.filter(esActivo).length;
+  document.getElementById('count').innerHTML = '<b>'+COLABS.length+'</b> en total · <b>'+act+'</b> activos';
+
+  if(!lista.length){ document.getElementById('tbody').innerHTML = '<tr><td colspan="8" class="empty">'+(COLABS.length?'Sin resultados para el filtro':'Aún no hay colaboradores. Sube el CSV para empezar.')+'</td></tr>'; return; }
+
+  document.getElementById('tbody').innerHTML = lista.map(o=>{
+    const activo = esActivo(o);
+    return `<tr>
+      <td class="nm">${val(o,'Nombre')||'—'}</td>
+      <td>${val(o,'Cargo')||'—'}</td>
+      <td>${val(o,'Área','Area')||'—'}</td>
+      <td>${val(o,'Rol') ? '<span class="tag">'+val(o,'Rol')+'</span>' : '—'}</td>
+      <td style="color:var(--dim)">${val(o,'Correo')||'—'}</td>
+      <td>${val(o,'Tipo contrato','contrato')||'—'}</td>
+      <td>${val(o,'Fecha ingreso','ingreso')||'—'}</td>
+      <td><span class="badge ${activo?'act':'ret'}">${activo?'Activo':'Retirado'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ---------- Enlaces de la zona de carga ---------- */
+const drop=document.getElementById('drop'), fileInput=document.getElementById('file');
+drop.addEventListener('click', ()=>fileInput.click());
+fileInput.addEventListener('change', e=>manejarArchivo(e.target.files[0]));
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev, e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop', e=>{ if(e.dataTransfer.files&&e.dataTransfer.files[0]) manejarArchivo(e.dataTransfer.files[0]); });
+
+/* ---------- INICIO (toma el rol del portal; no se pide aquí) ---------- */
+(function(){
+  var p=new URLSearchParams(location.search);
+  if(p.get('embed')==='1'){
+    var st=document.createElement('style');
+    st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';
+    document.head.appendChild(st);
+  }
+  window.addEventListener('load', cargar);
+})();
+</script>
+</body>
+</html>
