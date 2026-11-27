@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Masterband · Gestión de Cotizaciones</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --rojo:#C0001A;--rojo-d:#8f0013;--rojo-l:#F5E6E9;--ink:#1A1D23;--dim:#5B626D;--mut:#949AA4;
+    --bg:#F4F5F7;--surface:#FFFFFF;--border:#E4E7EB;--b2:#EFF1F4;
+    --verde:#1E9E57;--verde-l:#E7F6EE;--azul:#3B6FD4;--azul-l:#E9F0FC;--amber:#B45309;--amber-l:#FEF3C7;
+    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;--sh:0 1px 3px rgba(16,24,40,.07),0 1px 2px rgba(16,24,40,.04);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 22px}
+  .brand{font-weight:800;font-size:15px}.brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+  .wrap{max-width:1250px;margin:0 auto;padding:20px 22px 60px}
+  .title{font-size:20px;font-weight:800}.subtitle{color:var(--mut);font-size:13px;margin-top:2px}
+  .upbox{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin:18px 0;box-shadow:var(--sh)}
+  .upbox h3{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:12px}
+  .drop{border:2px dashed var(--border);border-radius:11px;padding:20px;text-align:center;color:var(--mut);font-size:13px;cursor:pointer;background:#FAFBFC}
+  .drop:hover,.drop.over{border-color:var(--rojo);color:var(--rojo-d)}.drop b{color:var(--ink)}
+  .hint{font-size:11.5px;color:var(--mut);margin-top:8px}
+  .prev{display:none;margin-top:12px}.prev.on{display:block}
+  .prevrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#F7F8FA;border:1px solid var(--border);border-radius:9px;padding:10px 14px}
+  .pill{font-size:12.5px;color:var(--dim)}.pill b{color:var(--ink);font-size:15px}
+  .mrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .btn{border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--font)}
+  .btn.ok{background:var(--verde);color:#fff}.btn.ok.busy{opacity:.6;pointer-events:none}
+  .btn.no{background:#fff;border:1px solid var(--border);color:var(--dim)}
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0 12px}
+  .search{flex:1;min-width:220px;max-width:400px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:9px 14px;font-size:13px;font-family:var(--font);outline:none;box-shadow:var(--sh)}
+  .fbtn{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;color:var(--dim);cursor:pointer}
+  .fbtn.on{background:var(--rojo-l);border-color:#E7B9C1;color:var(--rojo-d)}
+  .count{margin-left:auto;font-size:12.5px;color:var(--dim)}.count b{color:var(--ink)}
+  .qrow{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:14px 16px;margin-bottom:11px;box-shadow:var(--sh)}
+  .qr-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+  .qr-desc{font-size:14px;font-weight:700}.qr-sub{font-size:11.5px;color:var(--mut);margin-top:2px}
+  .qbadge{font-size:11px;font-weight:800;border-radius:999px;padding:4px 11px;white-space:nowrap}
+  .b-rev{background:var(--b2);color:var(--dim)}.b-alc{background:var(--azul-l);color:#2451a6}.b-fue{background:var(--rojo-l);color:var(--rojo-d)}.b-env{background:var(--verde-l);color:#15733f}
+  .qr-ctrl{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:13px;padding-top:13px;border-top:1px solid var(--b2)}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .fld input{border:1px solid var(--border);border-radius:7px;padding:8px 10px;font-size:13px;font-family:var(--font);outline:none}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:7px;overflow:hidden}
+  .seg button{border:none;background:#fff;padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--dim);font-family:var(--font)}
+  .seg button.on-si{background:var(--verde);color:#fff}.seg button.on-no{background:var(--rojo);color:#fff}
+  .save{background:var(--ink);color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12.5px;font-weight:700;cursor:pointer}
+  .save.busy{opacity:.5;pointer-events:none}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:34px;background:var(--surface);border:1px dashed var(--border);border-radius:12px}
+  #toast{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+  .tst{background:#14161C;color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .tst.ok{background:#1E7A3E}.tst.err{background:#B42318}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="topbar" id="topbar"><div class="brand">Masterband S.A.S.<small>Gestión de cotizaciones</small></div></div>
+
+<div class="wrap" id="app">
+  <div class="title">Cotizaciones de compras</div>
+  <div class="subtitle">Sube el listado semanal de compras y gestiona cada cotización: alcance, fecha estimada y envío.</div>
+
+  <div class="upbox">
+    <h3>Subir listado semanal (Excel)</h3>
+    <div class="drop" id="drop">📄 Arrastra el <b>.xlsx</b> o <b>.csv</b> de compras, o toca para seleccionarlo
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" style="display:none"></div>
+    <div class="hint">Columnas esperadas: <b>Cliente</b>, <b>Colilla</b> (o Descripción) y <b>Fecha</b> (opcional). Cada carga <b>agrega</b> las cotizaciones nuevas a la lista.</div>
+    <div class="prev" id="prev">
+      <div class="prevrow">
+        <span class="pill"><b id="p-total">0</b> cotizaciones en el archivo</span>
+        <span class="pill" id="p-arch" style="color:var(--mut)"></span>
+      </div>
+      <div class="mrow">
+        <button class="btn ok" id="btn-cargar" onclick="confirmarCarga()">✓ Agregar al listado</button>
+        <button class="btn no" onclick="cancelarPrev()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tools">
+    <input class="search" id="q" placeholder="Buscar por cliente o descripción..." oninput="render()">
+    <button class="fbtn on" data-f="todos" onclick="setF('todos')">Todas</button>
+    <button class="fbtn" data-f="rev" onclick="setF('rev')">En revisión</button>
+    <button class="fbtn" data-f="alc" onclick="setF('alc')">En alcance</button>
+    <button class="fbtn" data-f="env" onclick="setF('env')">Enviadas</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="list"><div class="empty">Cargando…</div></div>
+</div>
+
+<script>
+const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+let COTIZS = [], pendientes = null, filtro = 'todos';
+
+function toast(m,t){const c=document.getElementById('toast');const d=document.createElement('div');d.className='tst '+(t||'');d.textContent=m;c.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .4s';setTimeout(()=>d.remove(),400);},3200);}
+
+/* ---------- Subir Excel ---------- */
+function claveCol(h){const n=String(h||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+  if(n.indexOf('client')>=0)return'cliente'; if(n.indexOf('colilla')>=0||n.indexOf('descrip')>=0||n.indexOf('trabajo')>=0)return'colilla';
+  if(n.indexOf('fecha')>=0)return'fecha'; return null;}
+function manejarArchivo(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      let filas=[];
+      if(/\.csv$/i.test(file.name)){
+        const txt=new TextDecoder('utf-8').decode(e.target.result);
+        filas=txt.replace(/\r/g,'').split('\n').filter(Boolean).map(l=>l.split(','));
+      } else {
+        const wb=XLSX.read(e.target.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        filas=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:''});
+      }
+      if(filas.length<2){toast('El archivo no tiene datos','err');return;}
+      const encab=filas[0].map(claveCol);
+      const objetos=[];
+      for(let i=1;i<filas.length;i++){const f=filas[i];const o={};encab.forEach((k,c)=>{if(k)o[k]=String(f[c]==null?'':f[c]).trim();});
+        if((o.cliente||o.colilla)) objetos.push(o);}
+      if(!objetos.length){toast('No se reconocieron columnas (Cliente/Colilla)','err');return;}
+      pendientes=objetos;
+      document.getElementById('p-total').textContent=objetos.length;
+      document.getElementById('p-arch').textContent='📄 '+file.name;
+      document.getElementById('prev').classList.add('on');
+      toast('Archivo leído: '+objetos.length+' cotizaciones','ok');
+    }catch(err){toast('No se pudo leer: '+err.message,'err');}
+  };
+  r.readAsArrayBuffer(file);
+}
+function cancelarPrev(){pendientes=null;document.getElementById('prev').classList.remove('on');document.getElementById('file').value='';}
+function confirmarCarga(){
+  if(!pendientes||!pendientes.length)return;
+  const btn=document.getElementById('btn-cargar');btn.classList.add('busy');btn.textContent='Subiendo...';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'subir_cotizaciones_pipeline',datos:JSON.stringify(pendientes)})})
+    .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');
+      toast('✓ '+d.total+' cotizaciones agregadas','ok');cancelarPrev();cargar();})
+    .catch(e=>{toast('✕ '+e.message,'err');btn.classList.remove('busy');btn.textContent='✓ Agregar al listado';});
+}
+
+/* ---------- Listado y gestión ---------- */
+async function cargar(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=cotizaciones_pipeline&cliente=admin&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    COTIZS=(d&&d.ok&&Array.isArray(d.cotizaciones))?d.cotizaciones:[];
+    render();
+  }catch(e){document.getElementById('list').innerHTML='<div class="empty">No se pudo cargar</div>';}
+}
+function setF(f){filtro=f;document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===f));render();}
+function badge(estado){const m={'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-alc','En alcance'],'FUERA DE ALCANCE':['b-fue','Fuera de alcance'],'EN REVISIÓN':['b-rev','En revisión']};const x=m[estado]||['b-rev','En revisión'];return '<span class="qbadge '+x[0]+'">'+x[1]+'</span>';}
+function render(){
+  const q=(document.getElementById('q').value||'').toLowerCase().trim();
+  let lista=COTIZS.slice();
+  if(filtro==='rev')lista=lista.filter(c=>c.estado==='EN REVISIÓN');
+  if(filtro==='alc')lista=lista.filter(c=>c.estado==='EN ALCANCE');
+  if(filtro==='env')lista=lista.filter(c=>c.estado==='ENVIADA');
+  if(q)lista=lista.filter(c=>(c.cliente+' '+c.colilla+' '+c.colillaCot+' '+c.numeroCot).toLowerCase().includes(q));
+  document.getElementById('count').innerHTML='<b>'+COTIZS.length+'</b> en total';
+  const cont=document.getElementById('list');
+  if(!lista.length){cont.innerHTML='<div class="empty">'+(COTIZS.length?'Sin resultados':'Aún no hay cotizaciones. Sube el Excel de compras.')+'</div>';return;}
+  cont.innerHTML=lista.map(c=>{
+    const alc=String(c.alcance||'').toUpperCase();
+    const env=String(c.enviada||'').toUpperCase()==='SI'||String(c.enviada||'').toUpperCase()==='SÍ';
+    return `<div class="qrow" data-id="${c.id}">
+      <div class="qr-top">
+        <div><div class="qr-desc">${c.colilla||'—'}</div><div class="qr-sub">${c.cliente||''} · solicitada ${c.fecha||'—'}</div></div>
+        ${badge(c.estado)}
+      </div>
+      <div class="qr-ctrl">
+        <div class="fld"><label>¿Dentro de alcance?</label>
+          <div class="seg">
+            <button class="${alc==='SI'?'on-si':''}" onclick="setAlc('${c.id}','SI',this)">Sí</button>
+            <button class="${alc==='NO'?'on-no':''}" onclick="setAlc('${c.id}','NO',this)">No</button>
+          </div></div>
+        <div class="fld" data-rol="estim" style="${alc==='SI'?'':'display:none'}"><label>Fecha estimada entrega</label>
+          <input type="text" class="in-estim" value="${c.fechaEstimada||''}" placeholder="dd/mm/aaaa"></div>
+        <div class="fld" data-rol="env"><label>Enviada</label>
+          <div class="seg"><button class="${env?'on-si':''}" onclick="toggleEnv('${c.id}',this)">${env?'✓ Enviada':'Marcar enviada'}</button></div></div>
+        <div class="fld in-env" data-rol="num" style="${env?'':'display:none'}"><label>N° cotización</label>
+          <input type="text" class="in-num" value="${c.numeroCot||''}" placeholder="N°"></div>
+        <div class="fld in-env" data-rol="col" style="${env?'':'display:none'};flex:1;min-width:180px"><label>Colilla cotización</label>
+          <input type="text" class="in-col" value="${c.colillaCot||''}" placeholder="Descripción enviada"></div>
+        <button class="save" onclick="guardar('${c.id}',this)">Guardar</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function fila(id){return document.querySelector('.qrow[data-id="'+id+'"]');}
+function setAlc(id,val,btn){
+  const row=fila(id);row.querySelectorAll('.seg')[0].querySelectorAll('button').forEach(b=>b.className='');
+  btn.className = val==='SI'?'on-si':'on-no';
+  row.querySelector('[data-rol="estim"]').style.display = val==='SI'?'':'none';
+  row.dataset.alc=val;
+}
+function toggleEnv(id,btn){
+  const row=fila(id);const on=!(row.dataset.env==='SI');row.dataset.env=on?'SI':'NO';
+  btn.className=on?'on-si':'';btn.textContent=on?'✓ Enviada':'Marcar enviada';
+  row.querySelectorAll('.in-env').forEach(e=>e.style.display=on?'':'none');
+}
+function guardar(id,btn){
+  const row=fila(id);
+  const alcBtn=row.querySelectorAll('.seg')[0].querySelector('.on-si,.on-no');
+  const alcance = row.dataset.alc!==undefined?row.dataset.alc:(alcBtn?(alcBtn.classList.contains('on-si')?'SI':'NO'):'');
+  const enviada = row.dataset.env!==undefined?row.dataset.env:'';
+  const payload={tabla:'actualizar_cotizacion',id:id,
+    alcance:alcance,
+    fechaEstimada:row.querySelector('.in-estim')?row.querySelector('.in-estim').value.trim():'',
+    enviada:enviada,
+    numeroCot:row.querySelector('.in-num')?row.querySelector('.in-num').value.trim():'',
+    colillaCot:row.querySelector('.in-col')?row.querySelector('.in-col').value.trim():''};
+  btn.classList.add('busy');btn.textContent='...';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+    .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');toast('✓ Guardado','ok');cargar();})
+    .catch(e=>{toast('✕ '+e.message,'err');btn.classList.remove('busy');btn.textContent='Guardar';});
+}
+
+/* ---------- Enlaces drop ---------- */
+const drop=document.getElementById('drop'),fileInput=document.getElementById('file');
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',e=>manejarArchivo(e.target.files[0]));
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files&&e.dataTransfer.files[0])manejarArchivo(e.dataTransfer.files[0]);});
+
+/* ---------- Embed ---------- */
+(function(){var p=new URLSearchParams(location.search);
+  if(p.get('embed')==='1'){var st=document.createElement('style');st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';document.head.appendChild(st);}
+  window.addEventListener('load',cargar);})();
+</script>
+</body>
+</html>

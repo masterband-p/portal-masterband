@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Masterband · Tarifario de Mano de Obra</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{--rojo:#C0001A;--rojo-d:#8f0013;--rojo-l:#F5E6E9;--ink:#1A1D23;--dim:#5B626D;--mut:#949AA4;
+    --bg:#F4F5F7;--surface:#FFFFFF;--border:#E4E7EB;--verde:#1E9E57;--verde-l:#E7F6EE;--amber:#B45309;--amber-l:#FEF3C7;
+    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;--sh:0 1px 3px rgba(16,24,40,.07),0 1px 2px rgba(16,24,40,.04);}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 22px}
+  .brand{font-weight:800;font-size:15px}.brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+  .wrap{max-width:1250px;margin:0 auto;padding:20px 22px 60px}
+  .title{font-size:20px;font-weight:800}.subtitle{color:var(--mut);font-size:13px;margin-top:2px}
+  .upbox{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin:18px 0;box-shadow:var(--sh)}
+  .upbox h3{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);margin-bottom:12px}
+  .drop{border:2px dashed var(--border);border-radius:11px;padding:20px;text-align:center;color:var(--mut);font-size:13px;cursor:pointer;background:#FAFBFC}
+  .drop:hover,.drop.over{border-color:var(--rojo);color:var(--rojo-d)}.drop b{color:var(--ink)}
+  .hint{font-size:11.5px;color:var(--mut);margin-top:8px}
+  .mrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .btn{border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--font)}
+  .btn.ok{background:var(--verde);color:#fff}.btn.ok.busy{opacity:.6;pointer-events:none}
+  .btn.no{background:#fff;border:1px solid var(--border);color:var(--dim)}
+  .btn.tpl{background:var(--ink);color:#fff}
+  .prev{display:none;margin-top:12px}.prev.on{display:block}
+  .prevrow{background:#F7F8FA;border:1px solid var(--border);border-radius:9px;padding:10px 14px;font-size:12.5px;color:var(--dim)}.prevrow b{color:var(--ink)}
+  .tcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:auto;box-shadow:var(--sh);margin-top:6px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:820px}
+  th{background:#F7F8FA;text-align:right;padding:10px 12px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--mut);border-bottom:1px solid var(--border);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+  th:first-child{background:#F7F8FA}
+  td{padding:9px 12px;border-bottom:1px solid #F0F1F3;text-align:right;white-space:nowrap}
+  td:first-child{font-weight:700}
+  tr:hover td{background:#FAFBFC}tr:hover td:first-child{background:#FAFBFC}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:30px}
+  #toast{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+  .tst{background:#14161C;color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .tst.ok{background:#1E7A3E}.tst.err{background:#B42318}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="topbar" id="topbar"><div class="brand">Masterband S.A.S.<small>Tarifario de mano de obra</small></div></div>
+
+<div class="wrap" id="app">
+  <div class="title">Tarifario de mano de obra</div>
+  <div class="subtitle">Las tarifas que usa el cotizador del cliente. Descarga la plantilla, actualízala y vuelve a subirla.</div>
+
+  <div class="upbox">
+    <h3>Actualizar tarifario</h3>
+    <div class="mrow" style="margin:0 0 12px">
+      <button class="btn tpl" onclick="descargarPlantilla()">⬇ Descargar plantilla (tarifas actuales)</button>
+    </div>
+    <div class="drop" id="drop">📄 Arrastra el <b>.xlsx</b> del tarifario, o toca para seleccionarlo
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" style="display:none"></div>
+    <div class="hint">Columnas: <b>Perfil</b> y las 8 tarifas por hora (ordinaria diurna, extra diurna, ordinaria nocturna, extra nocturna, dominical diurna/extra diurna/nocturna/extra nocturna). Cada carga <b>reemplaza</b> el tarifario.</div>
+    <div class="prev" id="prev">
+      <div class="prevrow"><b id="p-total">0</b> perfiles en el archivo · <span id="p-arch"></span></div>
+      <div class="mrow">
+        <button class="btn ok" id="btn-cargar" onclick="confirmarCarga()">✓ Reemplazar tarifario</button>
+        <button class="btn no" onclick="cancelarPrev()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tcard" id="tabla"><div class="empty">Cargando tarifario…</div></div>
+</div>
+
+<script>
+const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+const COLS=[['ord','Ordinaria diurna'],['extD','Extra diurna'],['ordN','Ordinaria nocturna'],['extN','Extra nocturna'],
+  ['domD','Dominical diurna'],['domExtD','Dominical extra diurna'],['domN','Dominical nocturna'],['domExtN','Dominical extra nocturna']];
+// Respaldo (tarifas actuales del cotizador) para la plantilla si el backend está vacío
+const FALLBACK={
+  "Soldador":{ord:39931,extD:41472,ordN:50389,extN:56412,domD:60894,domExtD:68364,domN:71352,domExtN:83305},
+  "Auxiliar de producción básico":{ord:28047,extD:28890,ordN:34940,extN:38737,domD:41691,domExtD:46615,domN:48584,domExtN:56462},
+  "Auxiliar de producción avanzado":{ord:28983,extD:29887,ordN:36195,extN:40191,domD:43282,domExtD:48434,domN:50494,domExtN:58737},
+  "Supervisor de planta":{ord:36153,extD:37377,ordN:45169,extN:50256,domD:54120,domExtD:60560,domN:63136,domExtN:73439},
+  "Ingeniero residente":{ord:44179,extD:45850,ordN:55719,extN:62335,domD:67281,domExtD:75524,domN:78821,domExtN:92010},
+  "Líder de proyectos":{ord:42998,extD:44604,ordN:54177,extN:60575,domD:65366,domExtD:73351,domN:76545,domExtN:89322},
+  "Inspector SST (SISO)":{ord:34654,extD:35814,ordN:43309,extN:48178,domD:51887,domExtD:58070,domN:60542,domExtN:70434}
+};
+let TARIFAS={}, pendientes=null;
+const COP=n=>'$'+(Math.round(n)||0).toLocaleString('es-CO');
+function toast(m,t){const c=document.getElementById('toast');const d=document.createElement('div');d.className='tst '+(t||'');d.textContent=m;c.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .4s';setTimeout(()=>d.remove(),400);},3200);}
+
+async function cargar(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=tarifario&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    TARIFAS=(d&&d.ok&&d.tarifas&&Object.keys(d.tarifas).length)?d.tarifas:{};
+    render();
+  }catch(e){document.getElementById('tabla').innerHTML='<div class="empty">No se pudo cargar</div>';}
+}
+function render(){
+  const perfiles=Object.keys(TARIFAS);
+  const cont=document.getElementById('tabla');
+  if(!perfiles.length){cont.innerHTML='<div class="empty">Aún no hay tarifario cargado. Descarga la plantilla (trae las tarifas actuales), ajústala y súbela.</div>';return;}
+  cont.innerHTML='<table><thead><tr><th>Perfil</th>'+COLS.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+
+    perfiles.map(p=>'<tr><td>'+p+'</td>'+COLS.map(c=>'<td>'+COP(TARIFAS[p][c[0]])+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+function descargarPlantilla(){
+  const base=Object.keys(TARIFAS).length?TARIFAS:FALLBACK;
+  const aoa=[['Perfil',...COLS.map(c=>c[1])]];
+  Object.keys(base).forEach(p=>aoa.push([p,...COLS.map(c=>base[p][c[0]]||0)]));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:30},...COLS.map(()=>({wch:18}))];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Tarifario');
+  XLSX.writeFile(wb,'Tarifario_ManoObra.xlsx');
+}
+
+/* ---------- Subir ---------- */
+function claveCol(h){const n=String(h||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+  if(n.indexOf('perfil')>=0||n.indexOf('cargo')>=0)return'perfil';
+  for(const [k,lab] of COLS){ if(n===lab.toLowerCase())return k; }
+  // tolerancias
+  if(n==='ordinaria diurna'||n.indexOf('ordinaria diurna')>=0)return'ord';
+  if(n.indexOf('extra diurna')>=0&&n.indexOf('dominical')<0)return'extD';
+  if(n.indexOf('ordinaria nocturna')>=0&&n.indexOf('dominical')<0)return'ordN';
+  if(n.indexOf('extra nocturna')>=0&&n.indexOf('dominical')<0)return'extN';
+  if(n.indexOf('dominical diurna')>=0)return'domD';
+  if(n.indexOf('dominical extra diurna')>=0)return'domExtD';
+  if(n.indexOf('dominical nocturna')>=0)return'domN';
+  if(n.indexOf('dominical extra nocturna')>=0)return'domExtN';
+  return null;}
+function manejarArchivo(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=e=>{try{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    const ws=wb.Sheets[wb.SheetNames[0]];
+    const filas=XLSX.utils.sheet_to_json(ws,{header:1,blankrows:false,defval:''});
+    if(filas.length<2){toast('Sin datos','err');return;}
+    const encab=filas[0].map(claveCol);
+    const objetos=[];
+    for(let i=1;i<filas.length;i++){const f=filas[i];const o={};encab.forEach((k,c)=>{if(k)o[k]=f[c];});
+      if(o.perfil&&String(o.perfil).trim())objetos.push(o);}
+    if(!objetos.length){toast('No se reconoció la columna Perfil','err');return;}
+    pendientes=objetos;
+    document.getElementById('p-total').textContent=objetos.length;
+    document.getElementById('p-arch').textContent=file.name;
+    document.getElementById('prev').classList.add('on');
+    toast('Archivo leído: '+objetos.length+' perfiles','ok');
+  }catch(err){toast('No se pudo leer: '+err.message,'err');}};
+  r.readAsArrayBuffer(file);
+}
+function cancelarPrev(){pendientes=null;document.getElementById('prev').classList.remove('on');document.getElementById('file').value='';}
+function confirmarCarga(){
+  if(!pendientes||!pendientes.length)return;
+  if(!confirm('Esto reemplaza todo el tarifario con el del archivo ('+pendientes.length+' perfiles). ¿Continuar?'))return;
+  const btn=document.getElementById('btn-cargar');btn.classList.add('busy');btn.textContent='Subiendo...';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'subir_tarifario',datos:JSON.stringify(pendientes)})})
+    .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');
+      toast('✓ Tarifario actualizado: '+d.total+' perfiles','ok');cancelarPrev();cargar();})
+    .catch(e=>{toast('✕ '+e.message,'err');btn.classList.remove('busy');btn.textContent='✓ Reemplazar tarifario';});
+}
+
+const drop=document.getElementById('drop'),fileInput=document.getElementById('file');
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',e=>manejarArchivo(e.target.files[0]));
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>{if(e.dataTransfer.files&&e.dataTransfer.files[0])manejarArchivo(e.dataTransfer.files[0]);});
+
+(function(){var p=new URLSearchParams(location.search);
+  if(p.get('embed')==='1'){var st=document.createElement('style');st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';document.head.appendChild(st);}
+  window.addEventListener('load',cargar);})();
+</script>
+</body>
+</html>

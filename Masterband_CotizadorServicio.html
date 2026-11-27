@@ -193,7 +193,7 @@ const IVA = 0.19;
 const ORDEN = new URLSearchParams(location.search).get("orden") || "";
 
 /* Tarifas por cargo (promedio por cargo, Tarifario 2026, antes de IVA). 8 tipos de hora. */
-const TARIFAS = {
+let TARIFAS = {
   "Soldador":                      {ord:39931, extD:41472, ordN:50389, extN:56412, domD:60894, domExtD:68364, domN:71352, domExtN:83305},
   "Auxiliar de producción básico": {ord:28047, extD:28890, ordN:34940, extN:38737, domD:41691, domExtD:46615, domN:48584, domExtN:56462},
   "Auxiliar de producción avanzado":{ord:28983,extD:29887, ordN:36195, extN:40191, domD:43282, domExtD:48434, domN:50494, domExtN:58737},
@@ -477,7 +477,25 @@ function enviar(){
 }
 
 /* ===================== PERFILES DINÁMICOS ===================== */
-const OPCIONES = Object.keys(TARIFAS).map(c=>`<option value="${c}">${c}</option>`).join("");
+let OPCIONES = Object.keys(TARIFAS).map(c=>`<option value="${c}">${c}</option>`).join("");
+// ★ Refresca las opciones de perfil en los selects ya pintados (tras cargar el tarifario del backend)
+function refrescarOpciones(){
+  OPCIONES = Object.keys(TARIFAS).map(c=>`<option value="${c}">${c}</option>`).join("");
+  document.querySelectorAll('#perfiles .p-cargo').forEach(sel=>{
+    const v = sel.value; sel.innerHTML = OPCIONES; if(TARIFAS[v]) sel.value = v;
+  });
+}
+// ★ Carga el tarifario que mantiene gerencia (si existe); si no, usa el de respaldo
+async function cargarTarifario(){
+  try{
+    const res = await fetch(BACKEND + '?tabla=tarifario&nocache=' + Date.now(), {cache:'no-store'});
+    const d = await res.json();
+    if(d && d.ok && d.tarifas && Object.keys(d.tarifas).length){
+      TARIFAS = d.tarifas; refrescarOpciones();
+      if(typeof calcular==='function') calcular();
+    }
+  }catch(e){ /* usa el tarifario de respaldo */ }
+}
 function addPerfil(cargo,cant){
   const cont=document.getElementById("perfiles");
   const row=document.createElement("div");
@@ -499,6 +517,13 @@ function addPerfil(cargo,cant){
 
 /* ===================== INIT ===================== */
 (function init(){
+  // ★ Modo embebido (dentro del portal del cliente): oculta cabeceras propias
+  if(new URLSearchParams(location.search).get('embed')==='1'){
+    var st=document.createElement('style');
+    st.textContent='.topbar,.brandbar,header.top,.app-header{display:none!important}body{background:#fff}';
+    document.head.appendChild(st);
+  }
+  cargarTarifario();                             // ★ carga el tarifario de gerencia
   if(ORDEN){ document.getElementById("ordenNum").textContent=ORDEN; document.getElementById("ordenBanner").style.display="flex"; }
   addPerfil("Soldador",1);                       // primer perfil por defecto
   // Lun-Vie activos por defecto
@@ -524,20 +549,5 @@ function addPerfil(cargo,cant){
   calcular();
 })();
 </script>
-
-<script>
-/* ===== MODO EMBEBIDO (dentro del Portal) ===== */
-(function(){
-  var q=new URLSearchParams(location.search);
-  if(q.get('embed')!=='1') return;
-  var rol=q.get('rol')||'';
-  window.__ROL__=rol;
-  var st=document.createElement('style');
-  st.textContent=".top{display:none!important}";
-  document.head.appendChild(st);
-  window.addEventListener('load',function(){ try{  }catch(e){ console.warn('embed',e); } });
-})();
-</script>
-
 </body>
 </html>
