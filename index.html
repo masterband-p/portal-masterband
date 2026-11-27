@@ -302,21 +302,22 @@ const MOD = {
   tablero:     {label:'Tablero de Trabajos',  ic:'kanban',       file:'Masterband_Tablero.html',         code:'MB-08', desc:'Control visual de trabajos en ejecución'},
   colaboradores:{label:'Colaboradores',       ic:'users',        file:'Masterband_Colaboradores.html',   code:'MB-09', desc:'Carga el CSV y actualiza el listado de personal'},
   cotizaciones:{label:'Cotizaciones (clientes)',ic:'check',       file:'Masterband_Cotizaciones.html',    code:'MB-10', desc:'Sube el listado de compras y gestiona el alcance y envío'},
-  tarifario:   {label:'Tarifario',             ic:'calculator',   file:'Masterband_Tarifario.html',       code:'MB-11', desc:'Actualiza las tarifas de mano de obra'}
+  tarifario:   {label:'Tarifario',             ic:'calculator',   file:'Masterband_Tarifario.html',       code:'MB-11', desc:'Actualiza las tarifas de mano de obra'},
+  clientes:    {label:'Clientes del portal',   ic:'users',        file:'Masterband_Clientes.html',        code:'MB-12', desc:'Crea clientes, áreas y contraseñas del portal'}
 };
 
 /* Qué ve cada rol (en orden del menú) */
 const NAV = {
-  gerencia:   ['inicio','calendario','tablero','ots','programacion','ordenes','solicitudes','cotizador','evaluacion','colaboradores','cotizaciones','tarifario'],
+  gerencia:   ['inicio','calendario','tablero','ots','programacion','ordenes','solicitudes','cotizador','evaluacion','colaboradores','cotizaciones','tarifario','clientes'],
   ingeniero:  ['inicio','calendario','tablero','ots','programacion','cotizaciones','desempeno'],
-  supervisor: ['inicio','calendario','tablero','programacion','desempeno'],
+  supervisor: ['inicio','calendario','tablero','programacion','cotizaciones','desempeno'],
   dibujante:  ['inicio','desempeno']
 };
 /* Secciones del menú */
 const SECCIONES = [
   {lbl:'Principal',  ic:'home', keys:['inicio','calendario']},
   {lbl:'Operación',  ic:'grid', keys:['tablero','ots','programacion','ordenes','solicitudes','cotizador','evaluacion']},
-  {lbl:'Administración', ic:'users', keys:['colaboradores','cotizaciones','tarifario']},
+  {lbl:'Administración', ic:'users', keys:['colaboradores','cotizaciones','tarifario','clientes']},
   {lbl:'Mi espacio', ic:'user', keys:['desempeno']}
 ];
 

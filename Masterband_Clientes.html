@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Masterband · Clientes del Portal</title>
+<style>
+  :root{--rojo:#C0001A;--rojo-d:#8f0013;--rojo-l:#F5E6E9;--ink:#1A1D23;--dim:#5B626D;--mut:#949AA4;
+    --bg:#F4F5F7;--surface:#FFFFFF;--border:#E4E7EB;--b2:#EFF1F4;--verde:#1E9E57;--azul:#3B6FD4;--azul-l:#E9F0FC;
+    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;--sh:0 1px 3px rgba(16,24,40,.07),0 1px 2px rgba(16,24,40,.04);}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 22px}
+  .brand{font-weight:800;font-size:15px}.brand small{display:block;font-weight:500;color:var(--mut);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+  .wrap{max-width:1050px;margin:0 auto;padding:20px 22px 60px}
+  .title{font-size:20px;font-weight:800}.subtitle{color:var(--mut);font-size:13px;margin-top:2px}
+  .btn{border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--font)}
+  .btn.p{background:var(--rojo);color:#fff}.btn.p:hover{background:var(--rojo-d)}
+  .btn.g{background:var(--ink);color:#fff}.btn.s{background:#fff;border:1px solid var(--border);color:var(--dim)}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;box-shadow:var(--sh);margin-bottom:16px}
+  .form{display:none}.form.on{display:block}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .fld{display:flex;flex-direction:column;gap:5px}
+  .fld label{font-size:11px;font-weight:700;color:var(--dim)}
+  .fld input{border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13.5px;font-family:var(--font);outline:none}
+  .fld input:focus{border-color:var(--rojo)}
+  .hint{font-size:11.5px;color:var(--mut);margin-top:4px}
+  .empresa{margin-top:20px}
+  .emp-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .emp-name{font-size:15px;font-weight:800}
+  .emp-badge{font-size:11px;font-weight:700;color:var(--dim);background:var(--b2);border-radius:999px;padding:3px 10px}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:11px;overflow:hidden}
+  th{background:#F7F8FA;text-align:left;padding:10px 13px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;color:var(--mut);border-bottom:1px solid var(--border)}
+  td{padding:10px 13px;border-bottom:1px solid #F0F1F3;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .tag{font-size:11px;font-weight:700;border-radius:6px;padding:2px 9px;background:var(--azul-l);color:#2451a6}
+  .tag.emp{background:#EDE7F6;color:#5b3fb0}
+  .mini{border:none;background:none;cursor:pointer;font-size:12.5px;font-weight:700;padding:5px 8px;border-radius:6px}
+  .mini.e{color:var(--azul)}.mini.e:hover{background:var(--azul-l)}
+  .mini.d{color:var(--rojo)}.mini.d:hover{background:var(--rojo-l)}
+  .empty{text-align:center;color:var(--mut);font-size:13px;padding:30px}
+  #toast{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
+  .tst{background:#14161C;color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .tst.ok{background:#1E7A3E}.tst.err{background:#B42318}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div class="topbar" id="topbar"><div class="brand">Masterband S.A.S.<small>Clientes del portal</small></div></div>
+
+<div class="wrap" id="app">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap">
+    <div><div class="title">Clientes del portal</div>
+      <div class="subtitle">Crea empresas y áreas con su usuario y contraseña para que entren al portal de clientes.</div></div>
+    <button class="btn p" onclick="nuevo()">➕ Nuevo acceso</button>
+  </div>
+
+  <div class="card form" id="form" style="margin-top:16px">
+    <div style="font-weight:800;font-size:15px;margin-bottom:14px" id="form-tit">Nuevo acceso</div>
+    <div class="grid">
+      <div class="fld"><label>Empresa (cliente)</label><input id="f-cliente" placeholder="Ej. PepsiCo" list="empresas"><datalist id="empresas"></datalist>
+        <div class="hint">Debe escribirse igual que en la hoja de cotizaciones.</div></div>
+      <div class="fld"><label>Área (opcional)</label><input id="f-area" placeholder="Ej. Servicio, Proceso… (vacío = toda la empresa)">
+        <div class="hint">Vacío: ve todas las áreas de la empresa. Con área: solo ve esa área.</div></div>
+      <div class="fld"><label>Usuario</label><input id="f-usuario" placeholder="ej. pepsico-servicio" autocapitalize="none"></div>
+      <div class="fld"><label>Contraseña</label><input id="f-clave" placeholder="contraseña"></div>
+      <div class="fld" style="grid-column:1/-1"><label>Correo (opcional)</label><input id="f-correo" placeholder="contacto@empresa.com"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn g" id="f-btn" onclick="guardar()">Guardar</button>
+      <button class="btn s" onclick="cerrarForm()">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="lista"><div class="empty">Cargando…</div></div>
+</div>
+
+<script>
+const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+let CLIENTES = [], editandoUsuario = null;
+function toast(m,t){const c=document.getElementById('toast');const d=document.createElement('div');d.className='tst '+(t||'');d.textContent=m;c.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .4s';setTimeout(()=>d.remove(),400);},3200);}
+
+async function cargar(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=clientes_admin&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    CLIENTES=(d&&d.ok&&Array.isArray(d.clientes))?d.clientes:[];
+    render();
+  }catch(e){document.getElementById('lista').innerHTML='<div class="empty">No se pudo cargar</div>';}
+}
+function render(){
+  // datalist de empresas
+  const empresas=[...new Set(CLIENTES.map(c=>c.cliente).filter(Boolean))];
+  document.getElementById('empresas').innerHTML=empresas.map(e=>'<option value="'+e+'">').join('');
+  const cont=document.getElementById('lista');
+  if(!CLIENTES.length){cont.innerHTML='<div class="empty">Aún no hay accesos. Crea el primero con "Nuevo acceso".</div>';return;}
+  // agrupar por empresa
+  const grupos={};
+  CLIENTES.forEach(c=>{(grupos[c.cliente]=grupos[c.cliente]||[]).push(c);});
+  cont.innerHTML=Object.keys(grupos).map(emp=>{
+    const filas=grupos[emp].map(c=>`<tr>
+      <td>${c.area?('<span class="tag">'+c.area+'</span>'):'<span class="tag emp">Toda la empresa</span>'}</td>
+      <td><b>${c.usuario}</b></td>
+      <td>${c.clave}</td>
+      <td style="color:var(--dim)">${c.correo||'—'}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="mini e" onclick="editar('${c.usuario}')">Editar</button>
+        <button class="mini d" onclick="borrar('${c.usuario}')">Eliminar</button>
+      </td></tr>`).join('');
+    return `<div class="empresa">
+      <div class="emp-head"><span class="emp-name">${emp}</span><span class="emp-badge">${grupos[emp].length} acceso(s)</span></div>
+      <table><thead><tr><th>Área</th><th>Usuario</th><th>Contraseña</th><th>Correo</th><th></th></tr></thead><tbody>${filas}</tbody></table>
+    </div>`;
+  }).join('');
+}
+function nuevo(){editandoUsuario=null;document.getElementById('form-tit').textContent='Nuevo acceso';
+  ['f-cliente','f-area','f-usuario','f-clave','f-correo'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('form').classList.add('on');document.getElementById('f-cliente').focus();}
+function editar(usuario){
+  const c=CLIENTES.find(x=>x.usuario===usuario);if(!c)return;editandoUsuario=usuario;
+  document.getElementById('form-tit').textContent='Editar acceso';
+  document.getElementById('f-cliente').value=c.cliente;document.getElementById('f-area').value=c.area;
+  document.getElementById('f-usuario').value=c.usuario;document.getElementById('f-clave').value=c.clave;
+  document.getElementById('f-correo').value=c.correo||'';
+  document.getElementById('form').classList.add('on');window.scrollTo({top:0,behavior:'smooth'});
+}
+function cerrarForm(){document.getElementById('form').classList.remove('on');editandoUsuario=null;}
+function guardar(){
+  const payload={tabla:'guardar_cliente',
+    cliente:document.getElementById('f-cliente').value.trim(),
+    area:document.getElementById('f-area').value.trim(),
+    usuario:document.getElementById('f-usuario').value.trim(),
+    clave:document.getElementById('f-clave').value.trim(),
+    correo:document.getElementById('f-correo').value.trim(),
+    usuarioOriginal:editandoUsuario||''};
+  if(!payload.cliente){toast('Falta la empresa','err');return;}
+  if(!payload.usuario){toast('Falta el usuario','err');return;}
+  if(!payload.clave){toast('Falta la contraseña','err');return;}
+  const btn=document.getElementById('f-btn');btn.textContent='Guardando...';btn.disabled=true;
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+    .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');
+      toast('✓ Guardado','ok');cerrarForm();cargar();})
+    .catch(e=>toast('✕ '+e.message,'err')).finally(()=>{btn.textContent='Guardar';btn.disabled=false;});
+}
+function borrar(usuario){
+  if(!confirm('¿Eliminar el acceso "'+usuario+'"? El cliente ya no podrá ingresar con él.'))return;
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'eliminar_cliente',usuario:usuario})})
+    .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');toast('✓ Eliminado','ok');cargar();})
+    .catch(e=>toast('✕ '+e.message,'err'));
+}
+(function(){var p=new URLSearchParams(location.search);
+  if(p.get('embed')==='1'){var st=document.createElement('style');st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';document.head.appendChild(st);}
+  window.addEventListener('load',cargar);})();
+</script>
+</body>
+</html>

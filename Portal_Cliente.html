@@ -111,7 +111,7 @@
 <!-- LOGIN -->
 <div class="login-wrap" id="login">
   <div class="login-card">
-    <div class="login-logo"><div class="mb">MASTER<span>BAND</span></div></div>
+    <div class="login-logo"><img src="logo-masterband.png" alt="Masterband S.A.S." style="height:54px;width:auto;max-width:230px" onerror="this.outerHTML='&lt;div class=\'mb\'&gt;MASTER&lt;span&gt;BAND&lt;/span&gt;&lt;/div&gt;'"></div>
     <div class="login-sub">Portal de clientes</div>
     <label class="lbl">Usuario</label>
     <input class="inp" id="l-user" placeholder="Usuario de su empresa" autocapitalize="none" autocomplete="username">
@@ -126,7 +126,10 @@
 <!-- APP -->
 <div id="app">
   <div class="topbar"><div class="topbar-in">
-    <div class="brand">MASTER<span>BAND</span><small>Portal de clientes</small></div>
+    <div class="brand" style="display:flex;align-items:center;gap:12px">
+      <img src="logo-masterband.png" alt="Masterband" style="height:34px;width:auto" onerror="this.outerHTML='&lt;span&gt;MASTER&lt;span style=color:#C0001A&gt;BAND&lt;/span&gt;&lt;/span&gt;'">
+      <small style="color:var(--mut);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase">Portal de clientes</small>
+    </div>
     <div class="who"><span>Bienvenido, <b id="cli-nombre">—</b></span><button class="salir" onclick="salir()">Salir</button></div>
   </div></div>
 
@@ -154,6 +157,22 @@
     <div class="page" id="pg-cotiz">
       <div class="h1">Cotizaciones</div>
       <div class="psub">Estado de las cotizaciones solicitadas: si están dentro de nuestro alcance, la fecha estimada y cuándo se enviaron.</div>
+      <div style="margin-bottom:14px">
+        <button class="login-btn" style="width:auto;margin:0;padding:11px 20px" onclick="abrirSolicitud()">➕ Solicitar nueva cotización</button>
+      </div>
+      <div id="sol-form" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh)">
+        <div style="font-weight:800;font-size:14px;margin-bottom:12px">Solicitar una cotización</div>
+        <div id="sol-area-wrap" style="margin-bottom:12px;display:none">
+          <label class="lbl">Área</label>
+          <select class="inp" id="sol-area"></select>
+        </div>
+        <label class="lbl">¿Qué trabajo necesita cotizar?</label>
+        <textarea class="inp" id="sol-colilla" rows="3" placeholder="Describa el trabajo que necesita (ej. estructura de soporte para tanque, cambio de banda transportadora...)"></textarea>
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <button class="login-btn" style="width:auto;margin:0;padding:11px 20px" id="sol-btn" onclick="enviarSolicitud()">Enviar solicitud</button>
+          <button class="salir" onclick="document.getElementById('sol-form').style.display='none'">Cancelar</button>
+        </div>
+      </div>
       <div class="tools">
         <input class="search" id="q-cotiz" placeholder="Buscar cotización..." oninput="renderCotiz()">
         <button class="fbtn on" data-c="todos" onclick="filtroCotiz('todos')">Todas</button>
@@ -174,9 +193,10 @@
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
-let CLIENTE = '';
+let CLIENTE = '', AREA = '';
 let TRABAJOS = [], COTIZS = [];
 let fEstado = 'todos', fCotiz = 'todos', manoCargado = false;
+const AREAS_PEPSICO = ['Servicio','Proceso','Empaque','Automatización','Ingeniería'];
 
 /* ---------- LOGIN ---------- */
 async function entrar(){
@@ -190,18 +210,18 @@ async function entrar(){
     const res = await fetch(BACKEND + '?tabla=login_cliente&usuario=' + encodeURIComponent(u) + '&clave=' + encodeURIComponent(p) + '&nocache=' + Date.now(), {cache:'no-store'});
     const d = await res.json();
     if(!d.ok) throw new Error(d.error || 'No se pudo ingresar');
-    CLIENTE = d.cliente;
-    try{ localStorage.setItem('mb_cliente', CLIENTE); }catch(e){}
+    CLIENTE = d.cliente; AREA = d.area || '';
+    try{ localStorage.setItem('mb_cliente', CLIENTE); localStorage.setItem('mb_area', AREA); }catch(e){}
     iniciarApp();
   }catch(e){ err.textContent = e.message; }
   btn.textContent = 'Ingresar'; btn.disabled = false;
 }
-function salir(){ try{ localStorage.removeItem('mb_cliente'); }catch(e){}; location.reload(); }
+function salir(){ try{ localStorage.removeItem('mb_cliente'); localStorage.removeItem('mb_area'); }catch(e){}; location.reload(); }
 
 function iniciarApp(){
   document.getElementById('login').style.display = 'none';
   document.getElementById('app').style.display = 'block';
-  document.getElementById('cli-nombre').textContent = CLIENTE;
+  document.getElementById('cli-nombre').textContent = CLIENTE + (AREA ? ' · ' + AREA : '');
   cargarEstado();
   cargarCotiz();
 }
@@ -220,7 +240,7 @@ function irTab(t){
 /* ---------- PESTAÑA 1: ESTADO ---------- */
 async function cargarEstado(){
   try{
-    const res = await fetch(BACKEND + '?tabla=estado_cliente&cliente=' + encodeURIComponent(CLIENTE) + '&nocache=' + Date.now(), {cache:'no-store'});
+    const res = await fetch(BACKEND + '?tabla=estado_cliente&cliente=' + encodeURIComponent(CLIENTE) + '&area=' + encodeURIComponent(AREA) + '&nocache=' + Date.now(), {cache:'no-store'});
     const d = await res.json();
     TRABAJOS = (d && d.ok && Array.isArray(d.trabajos)) ? d.trabajos : [];
     renderEstado();
@@ -262,7 +282,7 @@ function renderEstado(){
 /* ---------- PESTAÑA 2: COTIZACIONES ---------- */
 async function cargarCotiz(){
   try{
-    const res = await fetch(BACKEND + '?tabla=cotizaciones_pipeline&cliente=' + encodeURIComponent(CLIENTE) + '&nocache=' + Date.now(), {cache:'no-store'});
+    const res = await fetch(BACKEND + '?tabla=cotizaciones_pipeline&cliente=' + encodeURIComponent(CLIENTE) + '&area=' + encodeURIComponent(AREA) + '&nocache=' + Date.now(), {cache:'no-store'});
     const d = await res.json();
     COTIZS = (d && d.ok && Array.isArray(d.cotizaciones)) ? d.cotizaciones : [];
     renderCotiz();
@@ -300,10 +320,41 @@ function renderCotiz(){
   }).join('');
 }
 
+/* ---------- SOLICITAR COTIZACIÓN ---------- */
+function abrirSolicitud(){
+  const f = document.getElementById('sol-form');
+  const abierto = f.style.display==='block';
+  f.style.display = abierto ? 'none' : 'block';
+  if(abierto) return;
+  // Si el login es de empresa (sin área) y es PepsiCo, deja elegir área
+  const wrap = document.getElementById('sol-area-wrap');
+  if(!AREA && /pepsico/i.test(CLIENTE)){
+    wrap.style.display='block';
+    document.getElementById('sol-area').innerHTML = '<option value="">(Seleccione área)</option>' + AREAS_PEPSICO.map(a=>'<option>'+a+'</option>').join('');
+  } else { wrap.style.display='none'; }
+  document.getElementById('sol-colilla').value='';
+  document.getElementById('sol-colilla').focus();
+}
+function enviarSolicitud(){
+  const colilla = document.getElementById('sol-colilla').value.trim();
+  if(!colilla){ alert('Describa el trabajo que necesita cotizar.'); return; }
+  let area = AREA;
+  if(!area && document.getElementById('sol-area-wrap').style.display==='block'){ area = document.getElementById('sol-area').value; }
+  const btn = document.getElementById('sol-btn'); btn.textContent='Enviando...'; btn.disabled=true;
+  fetch(BACKEND, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({tabla:'agregar_cotizacion', cliente:CLIENTE, area:area, colilla:colilla, origen:'Cliente'})})
+    .then(r=>r.json()).then(d=>{
+      if(!d.ok) throw new Error(d.error||'No se pudo enviar');
+      document.getElementById('sol-form').style.display='none';
+      cargarCotiz();
+      alert('✓ Su solicitud fue enviada. La verá aquí con estado "En revisión".');
+    }).catch(e=>alert('No se pudo enviar: '+e.message))
+    .finally(()=>{ btn.textContent='Enviar solicitud'; btn.disabled=false; });
+}
+
 /* ---------- INICIO: sesión recordada ---------- */
 (function(){
-  let saved=null; try{ saved=localStorage.getItem('mb_cliente'); }catch(e){}
-  if(saved){ CLIENTE=saved; iniciarApp(); }
+  let saved=null, savedA=''; try{ saved=localStorage.getItem('mb_cliente'); savedA=localStorage.getItem('mb_area')||''; }catch(e){}
+  if(saved){ CLIENTE=saved; AREA=savedA; iniciarApp(); }
   else { document.getElementById('l-user').focus(); }
 })();
 </script>
