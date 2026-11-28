@@ -10,8 +10,9 @@
     --rojo:#C0001A; --rojo-d:#8f0013; --rojo-l:#F5E6E9;
     --ink:#15181E; --dim:#5B626D; --mut:#949AA4;
     --bg:#F3F4F6; --surface:#FFFFFF; --border:#E4E7EB; --b2:#EFF1F4;
+    --sb:#FBFBFC; --sb-active:#F5E6E9;
     --verde:#1E9E57; --verde-l:#E7F6EE; --azul:#3B6FD4; --azul-l:#E9F0FC;
-    --amber:#B45309; --amber-l:#FEF3C7; --amber-b:#F2D58B;
+    --amber:#B45309; --amber-l:#FEF3C7; --amber-b:#F2D58B; --morado:#5b3fb0; --morado-l:#EDE7F6;
     --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
     --sh:0 1px 3px rgba(16,24,40,.07),0 1px 2px rgba(16,24,40,.04);
     --sh2:0 8px 28px rgba(16,24,40,.12);
@@ -20,12 +21,10 @@
   body{font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100vh}
 
   /* LOGIN */
-  .login-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
-    background:linear-gradient(135deg,#1A1D23 0%,#2a2d35 55%,#3a1115 100%)}
+  .login-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#1A1D23 0%,#2a2d35 55%,#3a1115 100%);z-index:60}
   .login-card{background:#fff;border-radius:16px;padding:34px 30px;width:360px;box-shadow:var(--sh2)}
-  .login-logo{text-align:center;margin-bottom:6px}
-  .login-logo .mb{font-size:22px;font-weight:900;letter-spacing:-.5px;color:var(--ink)}
-  .login-logo .mb span{color:var(--rojo)}
+  .login-logo{text-align:center;margin-bottom:8px}
+  .login-logo .mb{font-size:22px;font-weight:900;letter-spacing:-.5px}.login-logo .mb span{color:var(--rojo)}
   .login-sub{text-align:center;color:var(--mut);font-size:12.5px;margin-bottom:22px;letter-spacing:.03em;text-transform:uppercase}
   .lbl{display:block;font-size:12px;font-weight:700;color:var(--dim);margin:12px 0 5px}
   .inp{width:100%;border:1px solid var(--border);border-radius:9px;padding:12px 13px;font-size:14px;font-family:var(--font);outline:none;transition:border-color .15s}
@@ -35,45 +34,50 @@
   .login-err{color:var(--rojo);font-size:12.5px;margin-top:10px;min-height:16px;text-align:center}
   .login-foot{text-align:center;color:var(--mut);font-size:11px;margin-top:18px;line-height:1.5}
 
-  /* APP */
+  /* APP SHELL */
   #app{display:none}
-  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 22px;position:sticky;top:0;z-index:20}
-  .topbar-in{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:60px}
-  .brand{font-weight:900;font-size:17px;letter-spacing:-.4px}
-  .brand span{color:var(--rojo)}
-  .brand small{display:block;font-weight:500;font-size:10.5px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
-  .who{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--dim)}
-  .who b{color:var(--ink)}
-  .salir{background:none;border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:12.5px;font-weight:700;color:var(--dim);cursor:pointer}
+  .shell{display:grid;grid-template-columns:238px 1fr;min-height:100vh}
+  .sidebar{background:var(--sb);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .sb-logo{padding:18px 18px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+  .sb-logo img{height:30px;width:auto}
+  .sb-logo .mb{font-weight:900;font-size:16px}.sb-logo .mb span{color:var(--rojo)}
+  .sb-nav{flex:1;padding:14px 12px}
+  .sec-lbl{font-size:10px;font-weight:800;color:var(--mut);letter-spacing:.09em;text-transform:uppercase;padding:10px 10px 6px}
+  .navitem{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;color:var(--dim);font-weight:600;font-size:13.5px;cursor:pointer;transition:all .13s;margin-bottom:2px;position:relative}
+  .navitem:hover{background:#F1F2F4;color:var(--ink)}
+  .navitem.on{background:var(--sb-active);color:var(--rojo);font-weight:700}
+  .navitem.on::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:2px;background:var(--rojo)}
+  .navitem . emoji{font-size:16px}
+  .sb-foot{border-top:1px solid var(--border);padding:14px 16px}
+  .sb-cli{font-size:13px;font-weight:800}.sb-cli small{display:block;color:var(--mut);font-weight:500;font-size:11px;margin-top:2px}
+  .salir{margin-top:10px;width:100%;background:none;border:1px solid var(--border);border-radius:8px;padding:8px;font-size:12.5px;font-weight:700;color:var(--dim);cursor:pointer}
   .salir:hover{border-color:var(--rojo);color:var(--rojo)}
 
-  .tabs{background:var(--surface);border-bottom:1px solid var(--border);padding:0 22px}
-  .tabs-in{max-width:1200px;margin:0 auto;display:flex;gap:4px}
-  .tab{background:none;border:none;padding:14px 18px;font-size:13.5px;font-weight:700;color:var(--mut);cursor:pointer;border-bottom:2.5px solid transparent;font-family:var(--font);display:flex;align-items:center;gap:8px}
-  .tab:hover{color:var(--dim)}
-  .tab.on{color:var(--rojo);border-bottom-color:var(--rojo)}
+  .main{padding:26px 30px 60px;max-width:1150px}
+  .topbar-m{display:none}
+  .page{display:none}.page.on{display:block}
+  .h1{font-size:21px;font-weight:800}
+  .psub{color:var(--mut);font-size:13px;margin:3px 0 20px}
 
-  .wrap{max-width:1200px;margin:0 auto;padding:24px 22px 60px}
-  .page{display:none} .page.on{display:block}
-  .h1{font-size:19px;font-weight:800}
-  .psub{color:var(--mut);font-size:13px;margin:2px 0 18px}
+  /* KPIs */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:24px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:16px 18px;box-shadow:var(--sh)}
+  .kpi .v{font-size:28px;font-weight:800;line-height:1}
+  .kpi .l{font-size:12.5px;color:var(--dim);margin-top:6px;font-weight:600}
+  .kpi.azul .v{color:var(--azul)}.kpi.verde .v{color:var(--verde)}.kpi.amber .v{color:var(--amber)}.kpi.rojo .v{color:var(--rojo)}
+  .sec-h{font-size:13px;font-weight:800;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 12px}
 
   .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
   .search{flex:1;min-width:220px;max-width:420px;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px 14px;font-size:13px;font-family:var(--font);outline:none;box-shadow:var(--sh)}
   .fbtn{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:600;color:var(--dim);cursor:pointer}
   .fbtn.on{background:var(--rojo-l);border-color:#E7B9C1;color:var(--rojo-d)}
 
-  /* Tarjeta de trabajo (estado OC) */
   .ocard{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--sh)}
   .oc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
   .oc-desc{font-size:15px;font-weight:800;line-height:1.3}
-  .oc-meta{font-size:12.5px;color:var(--dim);margin-top:3px}
-  .oc-meta b{color:var(--ink)}
+  .oc-meta{font-size:12.5px;color:var(--dim);margin-top:3px}.oc-meta b{color:var(--ink)}
   .estado-pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:5px 13px;white-space:nowrap}
-  .e3{background:var(--b2);color:var(--dim)} .e4{background:var(--azul-l);color:#2451a6}
-  .e5{background:var(--verde-l);color:#15733f} .e6{background:#EDE7F6;color:#5b3fb0}
-
-  /* Barra de progreso 4 pasos */
+  .e3{background:var(--b2);color:var(--dim)}.e4{background:var(--azul-l);color:#2451a6}.e5{background:var(--verde-l);color:#15733f}.e6{background:var(--morado-l);color:var(--morado)}
   .steps{display:flex;align-items:center;margin:18px 2px 4px}
   .step{flex:1;display:flex;flex-direction:column;align-items:center;position:relative}
   .step .dot{width:26px;height:26px;border-radius:50%;background:var(--b2);color:var(--mut);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;z-index:2;border:2px solid var(--b2)}
@@ -82,28 +86,47 @@
   .step .lab{font-size:10.5px;color:var(--mut);margin-top:6px;text-align:center;font-weight:600;max-width:84px}
   .step.done .lab,.step.cur .lab{color:var(--ink)}
   .step .bar{position:absolute;top:13px;left:-50%;width:100%;height:2.5px;background:var(--b2);z-index:1}
-  .step.done .bar,.step.cur .bar{background:var(--rojo)}
-  .step:first-child .bar{display:none}
+  .step.done .bar,.step.cur .bar{background:var(--rojo)}.step:first-child .bar{display:none}
+  .obst{margin-top:16px;background:var(--amber-l);border:1px solid var(--amber-b);border-radius:9px;padding:11px 14px;font-size:12.5px;color:#7a5c00;display:flex;gap:8px;align-items:flex-start}.obst b{color:#5c4600}
 
-  .obst{margin-top:16px;background:var(--amber-l);border:1px solid var(--amber-b);border-radius:9px;padding:11px 14px;font-size:12.5px;color:#7a5c00;display:flex;gap:8px;align-items:flex-start}
-  .obst b{color:#5c4600}
-
-  /* Cotizaciones pipeline */
   .qcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:15px 18px;margin-bottom:11px;box-shadow:var(--sh);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-  .q-main{flex:1;min-width:200px}
-  .q-desc{font-size:14px;font-weight:700}
-  .q-sub{font-size:12px;color:var(--mut);margin-top:3px}
+  .q-main{flex:1;min-width:200px}.q-desc{font-size:14px;font-weight:700}.q-sub{font-size:12px;color:var(--mut);margin-top:3px}
   .q-right{text-align:right}
   .qbadge{font-size:11px;font-weight:800;border-radius:999px;padding:4px 12px;white-space:nowrap}
-  .b-rev{background:var(--b2);color:var(--dim)} .b-alc{background:var(--azul-l);color:#2451a6}
-  .b-fue{background:var(--rojo-l);color:var(--rojo-d)} .b-env{background:var(--verde-l);color:#15733f}
-  .q-fecha{font-size:11.5px;color:var(--dim);margin-top:5px}
-  .q-num{font-size:12px;color:var(--ink);font-weight:700;margin-top:4px}
+  .b-rev{background:var(--b2);color:var(--dim)}.b-alc{background:var(--azul-l);color:#2451a6}.b-fue{background:var(--rojo-l);color:var(--rojo-d)}.b-env{background:var(--verde-l);color:#15733f}
+  .q-fecha{font-size:11.5px;color:var(--dim);margin-top:5px}.q-num{font-size:12px;color:var(--ink);font-weight:700;margin-top:4px}
 
-  .empty{text-align:center;color:var(--mut);font-size:13.5px;padding:46px 20px;background:var(--surface);border:1px dashed var(--border);border-radius:13px}
+  .empty{text-align:center;color:var(--mut);font-size:13.5px;padding:40px 20px;background:var(--surface);border:1px dashed var(--border);border-radius:13px}
   .framebox{background:var(--surface);border:1px solid var(--border);border-radius:13px;overflow:hidden;box-shadow:var(--sh)}
-  .framebox iframe{width:100%;border:none;height:calc(100vh - 230px);min-height:560px;display:block}
+  .framebox iframe{width:100%;border:none;height:calc(100vh - 210px);min-height:560px;display:block}
   .loading{text-align:center;color:var(--mut);font-size:13px;padding:40px}
+
+  /* Calendario */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .cal-nav{display:flex;gap:8px;align-items:center}
+  .cal-nav button{border:1px solid var(--border);background:var(--surface);border-radius:8px;width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--dim)}
+  .cal-mes{font-size:16px;font-weight:800;min-width:170px;text-align:center}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+  .cal-dow{font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase;text-align:center;padding:4px 0}
+  .cal-cell{background:var(--surface);border:1px solid var(--border);border-radius:9px;min-height:92px;padding:6px 7px;font-size:11px}
+  .cal-cell.out{background:#FAFBFC;opacity:.5}
+  .cal-cell.hoy{border-color:var(--rojo);box-shadow:0 0 0 2px var(--rojo-l)}
+  .cal-num{font-weight:800;color:var(--dim);font-size:12px}
+  .cal-ev{margin-top:4px;border-radius:5px;padding:2px 5px;font-weight:700;font-size:10px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .ev-ejecucion{background:var(--azul-l);color:#2451a6}.ev-recibida{background:var(--b2);color:var(--dim)}
+  .ev-cotizacion{background:var(--verde-l);color:#15733f}.ev-programado{background:var(--morado-l);color:var(--morado)}
+  .cal-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:14px}
+  .cal-leg .li{display:flex;align-items:center;gap:6px}.cal-leg .d{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+  @media(max-width:860px){
+    .shell{grid-template-columns:1fr}
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:230px;z-index:50;transform:translateX(-100%);transition:transform .2s;box-shadow:var(--sh2)}
+    .sidebar.open{transform:none}
+    .topbar-m{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;position:sticky;top:0;z-index:30}
+    .topbar-m .mb{font-weight:900;font-size:15px}.topbar-m .mb span{color:var(--rojo)}
+    .burger{border:1px solid var(--border);background:#fff;border-radius:8px;width:38px;height:38px;font-size:17px;cursor:pointer}
+    .main{padding:18px 16px 50px}
+  }
 </style>
 </head>
 <body>
@@ -125,237 +148,298 @@
 
 <!-- APP -->
 <div id="app">
-  <div class="topbar"><div class="topbar-in">
-    <div class="brand" style="display:flex;align-items:center;gap:12px">
-      <img src="logo-masterband.png" alt="Masterband" style="height:34px;width:auto" onerror="this.outerHTML='&lt;span&gt;MASTER&lt;span style=color:#C0001A&gt;BAND&lt;/span&gt;&lt;/span&gt;'">
-      <small style="color:var(--mut);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase">Portal de clientes</small>
-    </div>
-    <div class="who"><span>Bienvenido, <b id="cli-nombre">—</b></span><button class="salir" onclick="salir()">Salir</button></div>
-  </div></div>
-
-  <div class="tabs"><div class="tabs-in">
-    <button class="tab on" data-t="estado"  onclick="irTab('estado')">📦 Estado de mis órdenes</button>
-    <button class="tab"    data-t="cotiz"   onclick="irTab('cotiz')">📋 Cotizaciones</button>
-    <button class="tab"    data-t="mano"    onclick="irTab('mano')">🧮 Cotizar mano de obra</button>
-  </div></div>
-
-  <div class="wrap">
-    <!-- PESTAÑA 1: ESTADO -->
-    <div class="page on" id="pg-estado">
-      <div class="h1">Estado de mis órdenes</div>
-      <div class="psub">Siga en tiempo real el avance de sus trabajos y cualquier novedad que afecte la entrega.</div>
-      <div class="tools">
-        <input class="search" id="q-estado" placeholder="Buscar por descripción u orden de compra..." oninput="renderEstado()">
-        <button class="fbtn on" data-e="todos" onclick="filtroEstado('todos')">Todas</button>
-        <button class="fbtn" data-e="proceso" onclick="filtroEstado('proceso')">En ejecución</button>
-        <button class="fbtn" data-e="finalizado" onclick="filtroEstado('finalizado')">Finalizadas</button>
+  <div class="topbar-m">
+    <button class="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
+    <div class="mb">MASTER<span>BAND</span></div>
+    <button class="burger" onclick="salir()" title="Salir">⎋</button>
+  </div>
+  <div class="shell">
+    <aside class="sidebar" id="side">
+      <div class="sb-logo">
+        <img src="logo-masterband.png" alt="Masterband" onerror="this.outerHTML='&lt;span class=\'mb\'&gt;MASTER&lt;span style=color:#C0001A&gt;BAND&lt;/span&gt;&lt;/span&gt;'">
       </div>
-      <div id="estado-list"><div class="loading">Cargando sus órdenes…</div></div>
-    </div>
-
-    <!-- PESTAÑA 2: COTIZACIONES -->
-    <div class="page" id="pg-cotiz">
-      <div class="h1">Cotizaciones</div>
-      <div class="psub">Estado de las cotizaciones solicitadas: si están dentro de nuestro alcance, la fecha estimada y cuándo se enviaron.</div>
-      <div style="margin-bottom:14px">
-        <button class="login-btn" style="width:auto;margin:0;padding:11px 20px" onclick="abrirSolicitud()">➕ Solicitar nueva cotización</button>
+      <nav class="sb-nav">
+        <div class="sec-lbl">Principal</div>
+        <div class="navitem on" data-t="inicio" onclick="irTab('inicio')"><span class="emoji">🏠</span> Inicio</div>
+        <div class="navitem" data-t="calendario" onclick="irTab('calendario')"><span class="emoji">🗓️</span> Calendario</div>
+        <div class="sec-lbl">Mis trabajos</div>
+        <div class="navitem" data-t="estado" onclick="irTab('estado')"><span class="emoji">📦</span> Estado de órdenes</div>
+        <div class="navitem" data-t="cotiz" onclick="irTab('cotiz')"><span class="emoji">📋</span> Cotizaciones</div>
+        <div class="sec-lbl">Herramientas</div>
+        <div class="navitem" data-t="mano" onclick="irTab('mano')"><span class="emoji">🧮</span> Cotizar mano de obra</div>
+      </nav>
+      <div class="sb-foot">
+        <div class="sb-cli"><span id="cli-nombre">—</span><small id="cli-area"></small></div>
+        <button class="salir" onclick="salir()">Salir</button>
       </div>
-      <div id="sol-form" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh)">
-        <div style="font-weight:800;font-size:14px;margin-bottom:12px">Solicitar una cotización</div>
-        <div id="sol-area-wrap" style="margin-bottom:12px;display:none">
-          <label class="lbl">Área</label>
-          <select class="inp" id="sol-area"></select>
+    </aside>
+
+    <main class="main">
+      <!-- INICIO -->
+      <div class="page on" id="pg-inicio">
+        <div class="h1">Bienvenido</div>
+        <div class="psub" id="ini-sub">Resumen de sus trabajos con Masterband.</div>
+        <div class="kpis" id="ini-kpis"></div>
+        <div class="sec-h">Próximas entregas</div>
+        <div id="ini-entregas"></div>
+        <div class="sec-h" style="margin-top:22px">Órdenes con novedad</div>
+        <div id="ini-novedad"></div>
+      </div>
+
+      <!-- CALENDARIO -->
+      <div class="page" id="pg-calendario">
+        <div class="h1">Calendario de trabajos</div>
+        <div class="psub">Programación de sus trabajos a ejecutar en las próximas semanas.</div>
+        <div class="cal-head">
+          <div class="cal-nav">
+            <button onclick="calMes(-1)">‹</button>
+            <div class="cal-mes" id="cal-mes">—</div>
+            <button onclick="calMes(1)">›</button>
+          </div>
+          <button class="fbtn" onclick="calHoy()">Hoy</button>
         </div>
-        <label class="lbl">¿Qué trabajo necesita cotizar?</label>
-        <textarea class="inp" id="sol-colilla" rows="3" placeholder="Describa el trabajo que necesita (ej. estructura de soporte para tanque, cambio de banda transportadora...)"></textarea>
-        <div style="display:flex;gap:10px;margin-top:14px">
-          <button class="login-btn" style="width:auto;margin:0;padding:11px 20px" id="sol-btn" onclick="enviarSolicitud()">Enviar solicitud</button>
-          <button class="salir" onclick="document.getElementById('sol-form').style.display='none'">Cancelar</button>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-leg">
+          <span class="li"><span class="d ev-ejecucion"></span> En ejecución</span>
+          <span class="li"><span class="d ev-recibida"></span> Orden recibida</span>
+          <span class="li"><span class="d ev-cotizacion"></span> Entrega estimada de cotización</span>
+          <span class="li"><span class="d ev-programado"></span> Jornada programada</span>
         </div>
       </div>
-      <div class="tools">
-        <input class="search" id="q-cotiz" placeholder="Buscar cotización..." oninput="renderCotiz()">
-        <button class="fbtn on" data-c="todos" onclick="filtroCotiz('todos')">Todas</button>
-        <button class="fbtn" data-c="pend" onclick="filtroCotiz('pend')">Pendientes</button>
-        <button class="fbtn" data-c="env" onclick="filtroCotiz('env')">Enviadas</button>
-      </div>
-      <div id="cotiz-list"><div class="loading">Cargando cotizaciones…</div></div>
-    </div>
 
-    <!-- PESTAÑA 3: MANO DE OBRA -->
-    <div class="page" id="pg-mano">
-      <div class="h1">Cotizar mano de obra</div>
-      <div class="psub">Estime el costo de un servicio de personal según el horario y los perfiles que necesite.</div>
-      <div class="framebox"><iframe id="mano-frame" title="Cotizador de mano de obra"></iframe></div>
-    </div>
+      <!-- ESTADO -->
+      <div class="page" id="pg-estado">
+        <div class="h1">Estado de mis órdenes</div>
+        <div class="psub">Siga el avance de sus trabajos y cualquier novedad que afecte la entrega.</div>
+        <div class="tools">
+          <input class="search" id="q-estado" placeholder="Buscar por descripción u orden de compra..." oninput="renderEstado()">
+          <button class="fbtn on" data-e="todos" onclick="filtroEstado('todos')">Todas</button>
+          <button class="fbtn" data-e="proceso" onclick="filtroEstado('proceso')">En ejecución</button>
+          <button class="fbtn" data-e="finalizado" onclick="filtroEstado('finalizado')">Finalizadas</button>
+        </div>
+        <div id="estado-list"><div class="loading">Cargando sus órdenes…</div></div>
+      </div>
+
+      <!-- COTIZACIONES -->
+      <div class="page" id="pg-cotiz">
+        <div class="h1">Cotizaciones</div>
+        <div class="psub">Estado de sus cotizaciones: si están dentro de nuestro alcance, la fecha estimada y cuándo se enviaron.</div>
+        <div style="margin-bottom:14px"><button class="login-btn" style="width:auto;margin:0;padding:11px 20px" onclick="abrirSolicitud()">➕ Solicitar nueva cotización</button></div>
+        <div id="sol-form" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh)">
+          <div style="font-weight:800;font-size:14px;margin-bottom:12px">Solicitar una cotización</div>
+          <div id="sol-area-wrap" style="margin-bottom:12px;display:none">
+            <label class="lbl">Área</label><select class="inp" id="sol-area"></select>
+          </div>
+          <label class="lbl">¿Qué trabajo necesita cotizar?</label>
+          <textarea class="inp" id="sol-colilla" rows="3" placeholder="Describa el trabajo que necesita..."></textarea>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+            <div><label class="lbl">¿Quién realizó la visita técnica? (de su empresa)</label><input class="inp" id="sol-visita" placeholder="Nombre de quien hizo la visita"></div>
+            <div><label class="lbl">¿Quién recibió la solicitud? (Masterband)</label><input class="inp" id="sol-recibio" placeholder="Nombre del contacto Masterband"></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button class="login-btn" style="width:auto;margin:0;padding:11px 20px" id="sol-btn" onclick="enviarSolicitud()">Enviar solicitud</button>
+            <button class="salir" style="width:auto" onclick="document.getElementById('sol-form').style.display='none'">Cancelar</button>
+          </div>
+        </div>
+        <div class="tools">
+          <input class="search" id="q-cotiz" placeholder="Buscar cotización..." oninput="renderCotiz()">
+          <button class="fbtn on" data-c="todos" onclick="filtroCotiz('todos')">Todas</button>
+          <button class="fbtn" data-c="pend" onclick="filtroCotiz('pend')">Pendientes</button>
+          <button class="fbtn" data-c="env" onclick="filtroCotiz('env')">Enviadas</button>
+        </div>
+        <div id="cotiz-list"><div class="loading">Cargando cotizaciones…</div></div>
+      </div>
+
+      <!-- MANO DE OBRA -->
+      <div class="page" id="pg-mano">
+        <div class="h1">Cotizar mano de obra</div>
+        <div class="psub">Estime el costo de un servicio de personal según el horario y los perfiles que necesite.</div>
+        <div class="framebox"><iframe id="mano-frame" title="Cotizador de mano de obra"></iframe></div>
+      </div>
+    </main>
   </div>
 </div>
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
-let CLIENTE = '', AREA = '';
-let TRABAJOS = [], COTIZS = [];
-let fEstado = 'todos', fCotiz = 'todos', manoCargado = false;
-const AREAS_PEPSICO = ['Servicio','Proceso','Empaque','Automatización','Ingeniería'];
+let CLIENTE='', AREA='';
+let TRABAJOS=[], COTIZS=[], EVENTOS=[];
+let fEstado='todos', fCotiz='todos', manoCargado=false, calRef=new Date();
+const AREAS_PEPSICO=['Servicio','Proceso','Empaque','Automatización','Ingeniería'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
-/* ---------- LOGIN ---------- */
+/* LOGIN */
 async function entrar(){
-  const u = document.getElementById('l-user').value.trim();
-  const p = document.getElementById('l-pass').value.trim();
-  const err = document.getElementById('l-err');
-  if(!u || !p){ err.textContent = 'Ingrese usuario y contraseña'; return; }
-  const btn = document.getElementById('l-btn'); btn.textContent = 'Ingresando...'; btn.disabled = true;
-  err.textContent = '';
+  const u=document.getElementById('l-user').value.trim(), p=document.getElementById('l-pass').value.trim(), err=document.getElementById('l-err');
+  if(!u||!p){err.textContent='Ingrese usuario y contraseña';return;}
+  const btn=document.getElementById('l-btn');btn.textContent='Ingresando...';btn.disabled=true;err.textContent='';
   try{
-    const res = await fetch(BACKEND + '?tabla=login_cliente&usuario=' + encodeURIComponent(u) + '&clave=' + encodeURIComponent(p) + '&nocache=' + Date.now(), {cache:'no-store'});
-    const d = await res.json();
-    if(!d.ok) throw new Error(d.error || 'No se pudo ingresar');
-    CLIENTE = d.cliente; AREA = d.area || '';
-    try{ localStorage.setItem('mb_cliente', CLIENTE); localStorage.setItem('mb_area', AREA); }catch(e){}
+    const res=await fetch(BACKEND+'?tabla=login_cliente&usuario='+encodeURIComponent(u)+'&clave='+encodeURIComponent(p)+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json(); if(!d.ok)throw new Error(d.error||'No se pudo ingresar');
+    CLIENTE=d.cliente; AREA=d.area||'';
+    try{localStorage.setItem('mb_cliente',CLIENTE);localStorage.setItem('mb_area',AREA);}catch(e){}
     iniciarApp();
-  }catch(e){ err.textContent = e.message; }
-  btn.textContent = 'Ingresar'; btn.disabled = false;
+  }catch(e){err.textContent=e.message;}
+  btn.textContent='Ingresar';btn.disabled=false;
 }
-function salir(){ try{ localStorage.removeItem('mb_cliente'); localStorage.removeItem('mb_area'); }catch(e){}; location.reload(); }
-
+function salir(){try{localStorage.removeItem('mb_cliente');localStorage.removeItem('mb_area');}catch(e){};location.reload();}
 function iniciarApp(){
-  document.getElementById('login').style.display = 'none';
-  document.getElementById('app').style.display = 'block';
-  document.getElementById('cli-nombre').textContent = CLIENTE + (AREA ? ' · ' + AREA : '');
-  cargarEstado();
-  cargarCotiz();
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('cli-nombre').textContent=CLIENTE;
+  document.getElementById('cli-area').textContent=AREA?('Área '+AREA):'Acceso general';
+  cargarEstado(); cargarCotiz(); cargarCalendario();
 }
-
-/* ---------- TABS ---------- */
 function irTab(t){
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+  document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   document.getElementById('pg-'+t).classList.add('on');
-  if(t==='mano' && !manoCargado){
-    document.getElementById('mano-frame').src = 'Masterband_CotizadorServicio.html?embed=1';
-    manoCargado = true;
-  }
+  document.getElementById('side').classList.remove('open');
+  if(t==='mano'&&!manoCargado){document.getElementById('mano-frame').src='Masterband_CotizadorServicio.html?embed=1';manoCargado=true;}
+  if(t==='calendario')renderCalendario();
 }
 
-/* ---------- PESTAÑA 1: ESTADO ---------- */
+/* ESTADO */
 async function cargarEstado(){
   try{
-    const res = await fetch(BACKEND + '?tabla=estado_cliente&cliente=' + encodeURIComponent(CLIENTE) + '&area=' + encodeURIComponent(AREA) + '&nocache=' + Date.now(), {cache:'no-store'});
-    const d = await res.json();
-    TRABAJOS = (d && d.ok && Array.isArray(d.trabajos)) ? d.trabajos : [];
-    renderEstado();
-  }catch(e){ document.getElementById('estado-list').innerHTML = '<div class="empty">No se pudieron cargar las órdenes. Intente de nuevo.</div>'; }
+    const res=await fetch(BACKEND+'?tabla=estado_cliente&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    TRABAJOS=(d&&d.ok&&Array.isArray(d.trabajos))?d.trabajos:[];
+    renderEstado(); renderInicio();
+  }catch(e){document.getElementById('estado-list').innerHTML='<div class="empty">No se pudieron cargar las órdenes.</div>';}
 }
-function filtroEstado(f){ fEstado=f; document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on', b.dataset.e===f)); renderEstado(); }
+function filtroEstado(f){fEstado=f;document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===f));renderEstado();}
+function tarjetaOrden(t){
+  const PASOS=['Orden recibida','En ejecución','Finalizado','Entregado'];
+  const steps=PASOS.map((lab,i)=>{const n=i+1;const cls=n<t.paso?'done':(n===t.paso?'cur':'');return `<div class="step ${cls}"><div class="bar"></div><div class="dot">${n<t.paso?'✓':n}</div><div class="lab">${lab}</div></div>`;}).join('');
+  const fechas=[];if(t.fechaIni)fechas.push('Inicio: <b>'+t.fechaIni+'</b>');if(t.fechaFin)fechas.push('Finalización: <b>'+t.fechaFin+'</b>');
+  const obst=t.obstaculo?`<div class="obst">⚠ <div><b>Novedad:</b> ${t.obstaculo}</div></div>`:'';
+  return `<div class="ocard"><div class="oc-top"><div>
+      <div class="oc-desc">${t.colilla||'Trabajo'}</div>
+      <div class="oc-meta">${t.area?(t.area+' · '):''}${t.noOC?('OC <b>'+t.noOC+'</b> · '):''}Cotización <b>${t.ctz}</b>${fechas.length?' · '+fechas.join(' · '):''}</div>
+    </div><span class="estado-pill e${t.etapa}">${t.etapaTxt}</span></div>
+    <div class="steps">${steps}</div>${obst}</div>`;
+}
 function renderEstado(){
-  const q = (document.getElementById('q-estado').value||'').toLowerCase().trim();
-  let lista = TRABAJOS.slice();
-  if(fEstado==='proceso')    lista = lista.filter(t=>t.etapa===4);
-  if(fEstado==='finalizado') lista = lista.filter(t=>t.etapa>=5);
-  if(q) lista = lista.filter(t=>(t.colilla+' '+t.noOC+' '+t.ctz).toLowerCase().includes(q));
-  const cont = document.getElementById('estado-list');
-  if(!lista.length){ cont.innerHTML = '<div class="empty">'+(TRABAJOS.length?'No hay órdenes para este filtro.':'Aún no tiene órdenes en ejecución registradas.')+'</div>'; return; }
-  const PASOS = ['Orden recibida','En ejecución','Finalizado','Entregado'];
-  cont.innerHTML = lista.map(t=>{
-    const steps = PASOS.map((lab,i)=>{
-      const n=i+1; const cls = n<t.paso?'done':(n===t.paso?'cur':'');
-      return `<div class="step ${cls}"><div class="bar"></div><div class="dot">${n<t.paso?'✓':n}</div><div class="lab">${lab}</div></div>`;
-    }).join('');
-    const fechas = [];
-    if(t.fechaIni) fechas.push('Inicio: <b>'+t.fechaIni+'</b>');
-    if(t.fechaFin) fechas.push('Finalización: <b>'+t.fechaFin+'</b>');
-    const obst = t.obstaculo ? `<div class="obst">⚠ <div><b>Novedad:</b> ${t.obstaculo}</div></div>` : '';
-    return `<div class="ocard">
-      <div class="oc-top">
-        <div>
-          <div class="oc-desc">${t.colilla||'Trabajo'}</div>
-          <div class="oc-meta">${t.noOC?('OC <b>'+t.noOC+'</b> · '):''}Cotización <b>${t.ctz}</b>${fechas.length?' · '+fechas.join(' · '):''}</div>
-        </div>
-        <span class="estado-pill e${t.etapa}">${t.etapaTxt}</span>
-      </div>
-      <div class="steps">${steps}</div>
-      ${obst}
-    </div>`;
-  }).join('');
+  const q=(document.getElementById('q-estado').value||'').toLowerCase().trim();
+  let lista=TRABAJOS.slice();
+  if(fEstado==='proceso')lista=lista.filter(t=>t.etapa===4);
+  if(fEstado==='finalizado')lista=lista.filter(t=>t.etapa>=5);
+  if(q)lista=lista.filter(t=>(t.colilla+' '+t.noOC+' '+t.ctz).toLowerCase().includes(q));
+  const cont=document.getElementById('estado-list');
+  cont.innerHTML=lista.length?lista.map(tarjetaOrden).join(''):'<div class="empty">'+(TRABAJOS.length?'No hay órdenes para este filtro.':'Aún no tiene órdenes en ejecución registradas.')+'</div>';
 }
 
-/* ---------- PESTAÑA 2: COTIZACIONES ---------- */
+/* INICIO */
+function renderInicio(){
+  const enEj=TRABAJOS.filter(t=>t.etapa===4).length;
+  const fin=TRABAJOS.filter(t=>t.etapa>=5).length;
+  const pend=COTIZS.filter(c=>c.estado!=='ENVIADA').length;
+  const env=COTIZS.filter(c=>c.estado==='ENVIADA').length;
+  document.getElementById('ini-sub').textContent='Resumen de sus trabajos con Masterband'+(AREA?(' · Área '+AREA):'')+'.';
+  document.getElementById('ini-kpis').innerHTML=
+    kpi('azul',enEj,'Órdenes en ejecución')+kpi('verde',fin,'Órdenes finalizadas')+
+    kpi('amber',pend,'Cotizaciones pendientes')+kpi('rojo',env,'Cotizaciones enviadas');
+  // próximas entregas (cotizaciones en alcance con fecha)
+  const prox=COTIZS.filter(c=>c.estado==='EN ALCANCE'&&c.fechaEstimada);
+  document.getElementById('ini-entregas').innerHTML=prox.length?prox.map(c=>
+    `<div class="qcard"><div class="q-main"><div class="q-desc">${c.colilla}</div><div class="q-sub">${c.area?(c.area+' · '):''}cotización en alcance</div></div>
+     <div class="q-right"><span class="qbadge b-alc">Entrega estimada</span><div class="q-fecha"><b>${c.fechaEstimada}</b></div></div></div>`).join(''):'<div class="empty">Sin entregas estimadas por ahora.</div>';
+  // órdenes con novedad
+  const nov=TRABAJOS.filter(t=>t.obstaculo);
+  document.getElementById('ini-novedad').innerHTML=nov.length?nov.map(tarjetaOrden).join(''):'<div class="empty">Ninguna orden con novedades. Todo marcha según lo previsto.</div>';
+}
+function kpi(cls,v,l){return `<div class="kpi ${cls}"><div class="v">${v}</div><div class="l">${l}</div></div>`;}
+
+/* COTIZACIONES */
 async function cargarCotiz(){
   try{
-    const res = await fetch(BACKEND + '?tabla=cotizaciones_pipeline&cliente=' + encodeURIComponent(CLIENTE) + '&area=' + encodeURIComponent(AREA) + '&nocache=' + Date.now(), {cache:'no-store'});
-    const d = await res.json();
-    COTIZS = (d && d.ok && Array.isArray(d.cotizaciones)) ? d.cotizaciones : [];
-    renderCotiz();
-  }catch(e){ document.getElementById('cotiz-list').innerHTML = '<div class="empty">No se pudieron cargar las cotizaciones.</div>'; }
+    const res=await fetch(BACKEND+'?tabla=cotizaciones_pipeline&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    COTIZS=(d&&d.ok&&Array.isArray(d.cotizaciones))?d.cotizaciones:[];
+    renderCotiz(); renderInicio();
+  }catch(e){document.getElementById('cotiz-list').innerHTML='<div class="empty">No se pudieron cargar las cotizaciones.</div>';}
 }
-function filtroCotiz(f){ fCotiz=f; document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on', b.dataset.c===f)); renderCotiz(); }
-function badgeCotiz(estado){
-  const m = {'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-alc','En alcance'],'FUERA DE ALCANCE':['b-fue','Fuera de alcance'],'EN REVISIÓN':['b-rev','En revisión']};
-  const x = m[estado]||['b-rev','En revisión']; return '<span class="qbadge '+x[0]+'">'+x[1]+'</span>';
-}
+function filtroCotiz(f){fCotiz=f;document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===f));renderCotiz();}
+function badgeCotiz(e){const m={'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-alc','En alcance'],'FUERA DE ALCANCE':['b-fue','Fuera de alcance'],'EN REVISIÓN':['b-rev','En revisión']};const x=m[e]||['b-rev','En revisión'];return '<span class="qbadge '+x[0]+'">'+x[1]+'</span>';}
 function renderCotiz(){
-  const q = (document.getElementById('q-cotiz').value||'').toLowerCase().trim();
-  let lista = COTIZS.slice();
-  if(fCotiz==='pend') lista = lista.filter(c=>c.estado!=='ENVIADA');
-  if(fCotiz==='env')  lista = lista.filter(c=>c.estado==='ENVIADA');
-  if(q) lista = lista.filter(c=>(c.colilla+' '+c.colillaCot+' '+c.numeroCot).toLowerCase().includes(q));
-  const cont = document.getElementById('cotiz-list');
-  if(!lista.length){ cont.innerHTML = '<div class="empty">'+(COTIZS.length?'No hay cotizaciones para este filtro.':'Aún no hay cotizaciones registradas esta semana.')+'</div>'; return; }
-  cont.innerHTML = lista.map(c=>{
-    const enviada = c.estado==='ENVIADA';
-    const derecha = [];
-    derecha.push(badgeCotiz(c.estado));
-    if(c.estado==='EN ALCANCE' && c.fechaEstimada) derecha.push('<div class="q-fecha">Entrega estimada: <b>'+c.fechaEstimada+'</b></div>');
-    if(enviada){
-      if(c.numeroCot) derecha.push('<div class="q-num">Cotización N° '+c.numeroCot+'</div>');
-      if(c.fechaEstimada) derecha.push('<div class="q-fecha">Estimada: '+c.fechaEstimada+'</div>');
-    }
-    return `<div class="qcard">
-      <div class="q-main">
-        <div class="q-desc">${(enviada && c.colillaCot) ? c.colillaCot : (c.colilla||'Cotización')}</div>
-        <div class="q-sub">Solicitada: ${c.fecha||'—'}${(enviada && c.colilla && c.colillaCot && c.colilla!==c.colillaCot)?(' · pedido: '+c.colilla):''}</div>
-      </div>
-      <div class="q-right">${derecha.join('')}</div>
-    </div>`;
+  const q=(document.getElementById('q-cotiz').value||'').toLowerCase().trim();
+  let lista=COTIZS.slice();
+  if(fCotiz==='pend')lista=lista.filter(c=>c.estado!=='ENVIADA');
+  if(fCotiz==='env')lista=lista.filter(c=>c.estado==='ENVIADA');
+  if(q)lista=lista.filter(c=>(c.colilla+' '+c.colillaCot+' '+c.numeroCot).toLowerCase().includes(q));
+  const cont=document.getElementById('cotiz-list');
+  if(!lista.length){cont.innerHTML='<div class="empty">'+(COTIZS.length?'No hay cotizaciones para este filtro.':'Aún no hay cotizaciones registradas.')+'</div>';return;}
+  cont.innerHTML=lista.map(c=>{
+    const enviada=c.estado==='ENVIADA';const der=[];der.push(badgeCotiz(c.estado));
+    if(c.estado==='EN ALCANCE'&&c.fechaEstimada)der.push('<div class="q-fecha">Entrega estimada: <b>'+c.fechaEstimada+'</b></div>');
+    if(enviada){if(c.numeroCot)der.push('<div class="q-num">Cotización N° '+c.numeroCot+'</div>');if(c.fechaEstimada)der.push('<div class="q-fecha">Estimada: '+c.fechaEstimada+'</div>');}
+    const extra=[];if(c.visita)extra.push('visita: '+c.visita);if(c.recibio)extra.push('recibió: '+c.recibio);
+    return `<div class="qcard"><div class="q-main">
+        <div class="q-desc">${(enviada&&c.colillaCot)?c.colillaCot:(c.colilla||'Cotización')}</div>
+        <div class="q-sub">Solicitada: ${c.fecha||'—'}${c.origen?(' · por '+c.origen):''}${extra.length?(' · '+extra.join(' · ')):''}</div>
+      </div><div class="q-right">${der.join('')}</div></div>`;
   }).join('');
 }
 
-/* ---------- SOLICITAR COTIZACIÓN ---------- */
+/* SOLICITAR COTIZACIÓN */
 function abrirSolicitud(){
-  const f = document.getElementById('sol-form');
-  const abierto = f.style.display==='block';
-  f.style.display = abierto ? 'none' : 'block';
-  if(abierto) return;
-  // Si el login es de empresa (sin área) y es PepsiCo, deja elegir área
-  const wrap = document.getElementById('sol-area-wrap');
-  if(!AREA && /pepsico/i.test(CLIENTE)){
-    wrap.style.display='block';
-    document.getElementById('sol-area').innerHTML = '<option value="">(Seleccione área)</option>' + AREAS_PEPSICO.map(a=>'<option>'+a+'</option>').join('');
-  } else { wrap.style.display='none'; }
-  document.getElementById('sol-colilla').value='';
+  const f=document.getElementById('sol-form');const ab=f.style.display==='block';f.style.display=ab?'none':'block';if(ab)return;
+  const wrap=document.getElementById('sol-area-wrap');
+  if(!AREA&&/pepsico/i.test(CLIENTE)){wrap.style.display='block';document.getElementById('sol-area').innerHTML='<option value="">(Seleccione área)</option>'+AREAS_PEPSICO.map(a=>'<option>'+a+'</option>').join('');}
+  else wrap.style.display='none';
+  ['sol-colilla','sol-visita','sol-recibio'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('sol-colilla').focus();
 }
 function enviarSolicitud(){
-  const colilla = document.getElementById('sol-colilla').value.trim();
-  if(!colilla){ alert('Describa el trabajo que necesita cotizar.'); return; }
-  let area = AREA;
-  if(!area && document.getElementById('sol-area-wrap').style.display==='block'){ area = document.getElementById('sol-area').value; }
-  const btn = document.getElementById('sol-btn'); btn.textContent='Enviando...'; btn.disabled=true;
-  fetch(BACKEND, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({tabla:'agregar_cotizacion', cliente:CLIENTE, area:area, colilla:colilla, origen:'Cliente'})})
-    .then(r=>r.json()).then(d=>{
-      if(!d.ok) throw new Error(d.error||'No se pudo enviar');
-      document.getElementById('sol-form').style.display='none';
-      cargarCotiz();
-      alert('✓ Su solicitud fue enviada. La verá aquí con estado "En revisión".');
-    }).catch(e=>alert('No se pudo enviar: '+e.message))
-    .finally(()=>{ btn.textContent='Enviar solicitud'; btn.disabled=false; });
+  const colilla=document.getElementById('sol-colilla').value.trim();
+  if(!colilla){alert('Describa el trabajo que necesita cotizar.');return;}
+  let area=AREA;if(!area&&document.getElementById('sol-area-wrap').style.display==='block')area=document.getElementById('sol-area').value;
+  const visita=document.getElementById('sol-visita').value.trim();
+  const recibio=document.getElementById('sol-recibio').value.trim();
+  const btn=document.getElementById('sol-btn');btn.textContent='Enviando...';btn.disabled=true;
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_cotizacion',cliente:CLIENTE,area:area,colilla:colilla,visita:visita,recibio:recibio,origen:'Cliente'})})
+    .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'No se pudo enviar');
+      document.getElementById('sol-form').style.display='none';cargarCotiz();
+      alert('✓ Su solicitud fue enviada. La verá aquí con estado "En revisión".');})
+    .catch(e=>alert('No se pudo enviar: '+e.message)).finally(()=>{btn.textContent='Enviar solicitud';btn.disabled=false;});
 }
 
-/* ---------- INICIO: sesión recordada ---------- */
+/* CALENDARIO */
+async function cargarCalendario(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=calendario_cliente&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    EVENTOS=(d&&d.ok&&Array.isArray(d.eventos))?d.eventos:[];
+    renderCalendario();
+  }catch(e){}
+}
+function calMes(delta){calRef.setMonth(calRef.getMonth()+delta);renderCalendario();}
+function calHoy(){calRef=new Date();renderCalendario();}
+function renderCalendario(){
+  const grid=document.getElementById('cal-grid');if(!grid)return;
+  const y=calRef.getFullYear(),m=calRef.getMonth();
+  document.getElementById('cal-mes').textContent=MESES[m]+' '+y;
+  const hoy=new Date();const hoyISO=hoy.getFullYear()+'-'+('0'+(hoy.getMonth()+1)).slice(-2)+'-'+('0'+hoy.getDate()).slice(-2);
+  const primero=new Date(y,m,1);let inicio=primero.getDay();inicio=(inicio===0?6:inicio-1); // lunes=0
+  const diasMes=new Date(y,m+1,0).getDate();
+  const porDia={};EVENTOS.forEach(ev=>{(porDia[ev.fecha]=porDia[ev.fecha]||[]).push(ev);});
+  let html=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d=>'<div class="cal-dow">'+d+'</div>').join('');
+  for(let i=0;i<inicio;i++)html+='<div class="cal-cell out"></div>';
+  for(let dia=1;dia<=diasMes;dia++){
+    const iso=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+dia).slice(-2);
+    const evs=porDia[iso]||[];
+    html+=`<div class="cal-cell ${iso===hoyISO?'hoy':''}"><div class="cal-num">${dia}</div>`+
+      evs.slice(0,3).map(ev=>`<div class="cal-ev ev-${ev.tipo}" title="${ev.titulo.replace(/"/g,'')} — ${ev.dato||''}">${ev.titulo}</div>`).join('')+
+      (evs.length>3?`<div class="cal-ev" style="background:none;color:var(--mut)">+${evs.length-3} más</div>`:'')+`</div>`;
+  }
+  grid.innerHTML=html;
+}
+
+/* INICIO: sesión recordada */
 (function(){
-  let saved=null, savedA=''; try{ saved=localStorage.getItem('mb_cliente'); savedA=localStorage.getItem('mb_area')||''; }catch(e){}
-  if(saved){ CLIENTE=saved; AREA=savedA; iniciarApp(); }
-  else { document.getElementById('l-user').focus(); }
+  let s=null,a='';try{s=localStorage.getItem('mb_cliente');a=localStorage.getItem('mb_area')||'';}catch(e){}
+  if(s){CLIENTE=s;AREA=a;iniciarApp();}else{document.getElementById('l-user').focus();}
 })();
 </script>
 </body>

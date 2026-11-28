@@ -83,10 +83,14 @@
 
   <div class="upbox">
     <h3>Agregar una cotización</h3>
-    <div style="display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:10px;align-items:end;flex-wrap:wrap" id="add-grid">
+    <div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;align-items:end;margin-bottom:10px">
       <div class="fld"><label>Cliente</label><input id="a-cliente" placeholder="Ej. PepsiCo"></div>
       <div class="fld"><label>Área (opcional)</label><input id="a-area" placeholder="Ej. Servicio"></div>
       <div class="fld"><label>Descripción / colilla</label><input id="a-colilla" placeholder="Trabajo a cotizar"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
+      <div class="fld"><label>Visita técnica (quién del cliente)</label><input id="a-visita" placeholder="Nombre de quien hizo la visita"></div>
+      <div class="fld"><label>Recibió (Masterband)</label><input id="a-recibio" placeholder="Quién recibió la solicitud"></div>
       <button class="btn ok" id="a-btn" onclick="agregarUna()" style="height:38px">➕ Agregar</button>
     </div>
     <div class="hint">La agregas tú (ingeniero/supervisor); también el cliente puede solicitarla desde su portal. Aparece como "En revisión".</div>
@@ -113,16 +117,21 @@ function agregarUna(){
   const cliente=document.getElementById('a-cliente').value.trim();
   const area=document.getElementById('a-area').value.trim();
   const colilla=document.getElementById('a-colilla').value.trim();
+  const visita=document.getElementById('a-visita').value.trim();
+  const recibio=document.getElementById('a-recibio').value.trim();
   if(!cliente){toast('Falta el cliente','err');return;}
   if(!colilla){toast('Falta la descripción','err');return;}
   const btn=document.getElementById('a-btn');btn.classList.add('busy');btn.textContent='...';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_cotizacion',cliente:cliente,area:area,colilla:colilla,origen:ORIGEN})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_cotizacion',cliente:cliente,area:area,colilla:colilla,visita:visita,recibio:recibio,origen:ORIGEN})})
     .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');
-      toast('✓ Cotización agregada','ok');document.getElementById('a-colilla').value='';cargar();})
+      toast('✓ Cotización agregada','ok');['a-colilla','a-visita','a-recibio'].forEach(id=>document.getElementById(id).value='');cargar();})
     .catch(e=>{toast('✕ '+e.message,'err');}).finally(()=>{btn.classList.remove('busy');btn.textContent='➕ Agregar';});
 }
 
 function toast(m,t){const c=document.getElementById('toast');const d=document.createElement('div');d.className='tst '+(t||'');d.textContent=m;c.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .4s';setTimeout(()=>d.remove(),400);},3200);}
+// dd/mm/aaaa <-> aaaa-mm-dd para el selector de fecha
+function toISO(s){s=String(s||'').trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);return '';}
+function toDMY(s){s=String(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return m[3]+'/'+m[2]+'/'+m[1];return s;}
 
 /* ---------- Subir Excel ---------- */
 function claveCol(h){const n=String(h||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
@@ -193,7 +202,7 @@ function render(){
     const env=String(c.enviada||'').toUpperCase()==='SI'||String(c.enviada||'').toUpperCase()==='SÍ';
     return `<div class="qrow" data-id="${c.id}">
       <div class="qr-top">
-        <div><div class="qr-desc">${c.colilla||'—'}</div><div class="qr-sub">${c.cliente||''}${c.area?(' · '+c.area):''} · solicitada ${c.fecha||'—'}${c.origen?(' · por '+c.origen):''}</div></div>
+        <div><div class="qr-desc">${c.colilla||'—'}</div><div class="qr-sub">${c.cliente||''}${c.area?(' · '+c.area):''} · solicitada ${c.fecha||'—'}${c.origen?(' · por '+c.origen):''}${c.visita?(' · visita: '+c.visita):''}${c.recibio?(' · recibió: '+c.recibio):''}</div></div>
         ${badge(c.estado)}
       </div>
       <div class="qr-ctrl">
@@ -203,7 +212,7 @@ function render(){
             <button class="${alc==='NO'?'on-no':''}" onclick="setAlc('${c.id}','NO',this)">No</button>
           </div></div>
         <div class="fld" data-rol="estim" style="${alc==='SI'?'':'display:none'}"><label>Fecha estimada entrega</label>
-          <input type="text" class="in-estim" value="${c.fechaEstimada||''}" placeholder="dd/mm/aaaa"></div>
+          <input type="date" class="in-estim" value="${toISO(c.fechaEstimada)}"></div>
         <div class="fld" data-rol="env"><label>Enviada</label>
           <div class="seg"><button class="${env?'on-si':''}" onclick="toggleEnv('${c.id}',this)">${env?'✓ Enviada':'Marcar enviada'}</button></div></div>
         <div class="fld in-env" data-rol="num" style="${env?'':'display:none'}"><label>N° cotización</label>
@@ -234,7 +243,7 @@ function guardar(id,btn){
   const enviada = row.dataset.env!==undefined?row.dataset.env:'';
   const payload={tabla:'actualizar_cotizacion',id:id,
     alcance:alcance,
-    fechaEstimada:row.querySelector('.in-estim')?row.querySelector('.in-estim').value.trim():'',
+    fechaEstimada:row.querySelector('.in-estim')?toDMY(row.querySelector('.in-estim').value.trim()):'',
     enviada:enviada,
     numeroCot:row.querySelector('.in-num')?row.querySelector('.in-num').value.trim():'',
     colillaCot:row.querySelector('.in-col')?row.querySelector('.in-col').value.trim():''};
