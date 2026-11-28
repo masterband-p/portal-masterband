@@ -252,15 +252,19 @@
         <div style="margin-bottom:14px"><button class="login-btn" style="width:auto;margin:0;padding:11px 20px" onclick="abrirSolicitud()">➕ Solicitar nueva cotización</button></div>
         <div id="sol-form" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh)">
           <div style="font-weight:800;font-size:14px;margin-bottom:12px">Solicitar una cotización</div>
-          <div id="sol-area-wrap" style="margin-bottom:12px;display:none">
+          <label class="lbl">¿Quién realizó la visita técnica? (de su empresa)</label>
+          <select class="inp" id="sol-contacto" onchange="contactoElegido()"></select>
+          <div id="sol-visita-wrap" style="margin-top:10px;display:none">
+            <label class="lbl">Nombre de quien hizo la visita</label>
+            <input class="inp" id="sol-visita" placeholder="Nombre">
+          </div>
+          <div id="sol-area-wrap" style="margin-top:10px;display:none">
             <label class="lbl">Área</label><select class="inp" id="sol-area"></select>
           </div>
-          <label class="lbl">¿Qué trabajo necesita cotizar?</label>
+          <label class="lbl" style="margin-top:12px">¿Qué trabajo necesita cotizar?</label>
           <textarea class="inp" id="sol-colilla" rows="3" placeholder="Describa el trabajo que necesita..."></textarea>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
-            <div><label class="lbl">¿Quién realizó la visita técnica? (de su empresa)</label><input class="inp" id="sol-visita" placeholder="Nombre de quien hizo la visita"></div>
-            <div><label class="lbl">¿Quién recibió la solicitud? (Masterband)</label><input class="inp" id="sol-recibio" placeholder="Nombre del contacto Masterband"></div>
-          </div>
+          <label class="lbl" style="margin-top:12px">¿Quién recibió la solicitud? (Masterband)</label>
+          <input class="inp" id="sol-recibio" placeholder="Nombre del contacto Masterband">
           <div style="display:flex;gap:10px;margin-top:16px">
             <button class="login-btn" style="width:auto;margin:0;padding:11px 20px" id="sol-btn" onclick="enviarSolicitud()">Enviar solicitud</button>
             <button class="salir" style="width:auto" onclick="document.getElementById('sol-form').style.display='none'">Cancelar</button>
@@ -294,7 +298,7 @@
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
 let CLIENTE='', AREA='';
-let TRABAJOS=[], COTIZS=[], EVENTOS=[];
+let TRABAJOS=[], COTIZS=[], EVENTOS=[], CONTACTOS=[];
 let fEstado='todos', fCotiz='todos', manoCargado=false, calRef=new Date();
 const AREAS_PEPSICO=['Servicio','Proceso','Empaque','Automatización','Ingeniería'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -335,7 +339,7 @@ function iniciarApp(){
   document.getElementById('cli-nombre').textContent=CLIENTE;
   document.getElementById('cli-area').textContent=AREA?('Área '+AREA):'Acceso general';
   pintarIconos();
-  cargarEstado(); cargarCotiz(); cargarCalendario();
+  cargarEstado(); cargarCotiz(); cargarCalendario(); cargarContactos();
 }
 function irTab(t){
   document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
@@ -430,19 +434,53 @@ function renderCotiz(){
 }
 
 /* SOLICITAR COTIZACIÓN */
+async function cargarContactos(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=correos_pep&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    CONTACTOS=Array.isArray(d)?d:((d&&Array.isArray(d.contactos))?d.contactos:[]);
+  }catch(e){ CONTACTOS=[]; }
+}
+function areasDeContactos(){
+  const set=[...new Set(CONTACTOS.map(c=>String(c.area||'').trim()).filter(Boolean))];
+  return set.length?set:AREAS_PEPSICO;
+}
 function abrirSolicitud(){
   const f=document.getElementById('sol-form');const ab=f.style.display==='block';f.style.display=ab?'none':'block';if(ab)return;
-  const wrap=document.getElementById('sol-area-wrap');
-  if(!AREA&&/pepsico/i.test(CLIENTE)){wrap.style.display='block';document.getElementById('sol-area').innerHTML='<option value="">(Seleccione área)</option>'+AREAS_PEPSICO.map(a=>'<option>'+a+'</option>').join('');}
-  else wrap.style.display='none';
+  // Contactos: filtra por el área del login si aplica
+  let lista=CONTACTOS.slice();
+  if(AREA) lista=lista.filter(c=>String(c.area||'').trim().toLowerCase()===AREA.toLowerCase());
+  lista.sort((a,b)=>String(a.area||'').localeCompare(String(b.area||''))||String(a.nombre||'').localeCompare(String(b.nombre||'')));
+  const sel=document.getElementById('sol-contacto');
+  sel.innerHTML='<option value="">(Seleccione el contacto)</option>'+
+    lista.map((c,i)=>`<option value="${i}">${c.nombre}${c.area?(' — '+c.area):''}</option>`).join('')+
+    '<option value="__otro__">— Otro / no está en la lista —</option>';
+  sel._lista=lista;
+  // área (solo si el login es de empresa, para "otro")
+  const areaSel=document.getElementById('sol-area');
+  areaSel.innerHTML='<option value="">(Seleccione área)</option>'+areasDeContactos().map(a=>'<option>'+a+'</option>').join('');
+  document.getElementById('sol-area-wrap').style.display='none';
+  document.getElementById('sol-visita-wrap').style.display='none';
   ['sol-colilla','sol-visita','sol-recibio'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('sol-colilla').focus();
+}
+function contactoElegido(){
+  const sel=document.getElementById('sol-contacto');const v=sel.value;
+  const visWrap=document.getElementById('sol-visita-wrap');const areaWrap=document.getElementById('sol-area-wrap');
+  if(v==='__otro__'){
+    visWrap.style.display='block';
+    areaWrap.style.display=AREA?'none':'block'; // si no hay área fija, pídela
+  }else{
+    visWrap.style.display='none'; areaWrap.style.display='none';
+  }
 }
 function enviarSolicitud(){
   const colilla=document.getElementById('sol-colilla').value.trim();
   if(!colilla){alert('Describa el trabajo que necesita cotizar.');return;}
-  let area=AREA;if(!area&&document.getElementById('sol-area-wrap').style.display==='block')area=document.getElementById('sol-area').value;
-  const visita=document.getElementById('sol-visita').value.trim();
+  const sel=document.getElementById('sol-contacto');const v=sel.value;
+  let area=AREA, visita='';
+  if(v && v!=='__otro__'){ const c=(sel._lista||[])[+v]||{}; visita=c.nombre||''; if(!area) area=String(c.area||'').trim(); }
+  else { visita=document.getElementById('sol-visita').value.trim(); if(!area) area=document.getElementById('sol-area').value; }
   const recibio=document.getElementById('sol-recibio').value.trim();
   const btn=document.getElementById('sol-btn');btn.textContent='Enviando...';btn.disabled=true;
   fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_cotizacion',cliente:CLIENTE,area:area,colilla:colilla,visita:visita,recibio:recibio,origen:'Cliente'})})

@@ -84,14 +84,19 @@
   <div class="upbox">
     <h3>Agregar una cotización</h3>
     <div style="display:grid;grid-template-columns:1fr 1fr 2fr;gap:10px;align-items:end;margin-bottom:10px">
-      <div class="fld"><label>Cliente</label><input id="a-cliente" placeholder="Ej. PepsiCo"></div>
-      <div class="fld"><label>Área (opcional)</label><input id="a-area" placeholder="Ej. Servicio"></div>
+      <div class="fld"><label>Cliente</label><input id="a-cliente" placeholder="Ej. PepsiCo" list="dl-clientes"><datalist id="dl-clientes"></datalist></div>
+      <div class="fld"><label>Área</label><input id="a-area" placeholder="Ej. Servicio" list="dl-areas"><datalist id="dl-areas"></datalist></div>
       <div class="fld"><label>Descripción / colilla</label><input id="a-colilla" placeholder="Trabajo a cotizar"></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end">
-      <div class="fld"><label>Visita técnica (quién del cliente)</label><input id="a-visita" placeholder="Nombre de quien hizo la visita"></div>
+      <div class="fld"><label>Visita técnica (contacto del cliente)</label>
+        <select id="a-contacto" onchange="elegirContacto()"><option value="">(elige contacto o escribe abajo)</option></select></div>
       <div class="fld"><label>Recibió (Masterband)</label><input id="a-recibio" placeholder="Quién recibió la solicitud"></div>
       <button class="btn ok" id="a-btn" onclick="agregarUna()" style="height:38px">➕ Agregar</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <div class="fld"><label>…o escribe el nombre de la visita</label><input id="a-visita" placeholder="Nombre (si no está en la lista)"></div>
+      <div></div>
     </div>
     <div class="hint">La agregas tú (ingeniero/supervisor); también el cliente puede solicitarla desde su portal. Aparece como "En revisión".</div>
   </div>
@@ -112,6 +117,27 @@ const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_
 let COTIZS = [], pendientes = null, filtro = 'todos';
 const ROL = new URLSearchParams(location.search).get('rol') || 'ingeniero';
 const ORIGEN = ROL==='supervisor' ? 'Supervisor' : (ROL==='gerencia' ? 'Gerencia' : 'Ingeniero');
+let CONTACTOS=[];
+async function cargarContactos(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=correos_pep&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    CONTACTOS=Array.isArray(d)?d:((d&&Array.isArray(d.contactos))?d.contactos:[]);
+  }catch(e){CONTACTOS=[];}
+  // Select de contactos (visita) + datalist de áreas
+  const sel=document.getElementById('a-contacto');
+  const orden=CONTACTOS.slice().sort((a,b)=>String(a.area||'').localeCompare(String(b.area||''))||String(a.nombre||'').localeCompare(String(b.nombre||'')));
+  sel.innerHTML='<option value="">(elige contacto o escribe abajo)</option>'+orden.map((c,i)=>`<option value="${i}">${c.nombre}${c.area?(' — '+c.area):''}</option>`).join('');
+  sel._lista=orden;
+  const areas=[...new Set(CONTACTOS.map(c=>String(c.area||'').trim()).filter(Boolean))];
+  document.getElementById('dl-areas').innerHTML=areas.map(a=>'<option value="'+a+'">').join('');
+}
+function elegirContacto(){
+  const sel=document.getElementById('a-contacto');const c=(sel._lista||[])[+sel.value];
+  if(!c)return;
+  document.getElementById('a-visita').value=c.nombre||'';
+  if(c.area) document.getElementById('a-area').value=c.area;
+}
 
 function agregarUna(){
   const cliente=document.getElementById('a-cliente').value.trim();
@@ -195,6 +221,7 @@ function render(){
   if(filtro==='env')lista=lista.filter(c=>c.estado==='ENVIADA');
   if(q)lista=lista.filter(c=>(c.cliente+' '+c.colilla+' '+c.colillaCot+' '+c.numeroCot).toLowerCase().includes(q));
   document.getElementById('count').innerHTML='<b>'+COTIZS.length+'</b> en total';
+  const dlc=document.getElementById('dl-clientes');if(dlc){const cl=[...new Set(COTIZS.map(c=>c.cliente).filter(Boolean))];dlc.innerHTML=cl.map(c=>'<option value="'+c+'">').join('');}
   const cont=document.getElementById('list');
   if(!lista.length){cont.innerHTML='<div class="empty">'+(COTIZS.length?'Sin resultados':'Aún no hay cotizaciones. Sube el Excel de compras.')+'</div>';return;}
   cont.innerHTML=lista.map(c=>{
@@ -264,7 +291,7 @@ drop.addEventListener('drop',e=>{if(e.dataTransfer.files&&e.dataTransfer.files[0
 /* ---------- Embed ---------- */
 (function(){var p=new URLSearchParams(location.search);
   if(p.get('embed')==='1'){var st=document.createElement('style');st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';document.head.appendChild(st);}
-  window.addEventListener('load',cargar);})();
+  window.addEventListener('load',function(){cargar();cargarContactos();});})();
 </script>
 </body>
 </html>
