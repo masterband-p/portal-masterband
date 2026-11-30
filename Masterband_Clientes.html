@@ -60,8 +60,8 @@
   <div class="card form" id="form" style="margin-top:16px">
     <div style="font-weight:800;font-size:15px;margin-bottom:14px" id="form-tit">Nuevo acceso</div>
     <div class="grid">
-      <div class="fld"><label>Empresa (cliente)</label><input id="f-cliente" placeholder="Ej. PepsiCo" list="empresas"><datalist id="empresas"></datalist>
-        <div class="hint">Debe escribirse igual que en la hoja de cotizaciones.</div></div>
+      <div class="fld"><label>Empresa (cliente) — nombre real</label><input id="f-cliente" placeholder="Elige de la lista" list="empresas" autocomplete="off"><datalist id="empresas"></datalist>
+        <div class="hint">Elige el nombre <b>exacto</b> como aparece en la hoja de cotizaciones. Cada razón social PepsiCo es una planta distinta, así que debe coincidir letra por letra.</div></div>
       <div class="fld"><label>Área (opcional)</label><input id="f-area" placeholder="Ej. Servicio, Proceso… (vacío = toda la empresa)">
         <div class="hint">Vacío: ve todas las áreas de la empresa. Con área: solo ve esa área.</div></div>
       <div class="fld"><label>Usuario</label><input id="f-usuario" placeholder="ej. pepsico-servicio" autocapitalize="none"></div>
@@ -89,11 +89,21 @@ async function cargar(){
     CLIENTES=(d&&d.ok&&Array.isArray(d.clientes))?d.clientes:[];
     render();
   }catch(e){document.getElementById('lista').innerHTML='<div class="empty">No se pudo cargar</div>';}
+  cargarDisponibles();
+}
+// Nombres reales de clientes tomados de la hoja de cotizaciones (con conteo de órdenes)
+async function cargarDisponibles(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=clientes_disponibles&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    const lista=(d&&d.ok&&Array.isArray(d.clientes))?d.clientes:[];
+    const dl=document.getElementById('empresas');
+    if(lista.length){
+      dl.innerHTML=lista.map(c=>'<option value="'+c.nombre.replace(/"/g,'&quot;')+'">'+c.nombre+' ('+c.ordenes+' órdenes)</option>').join('');
+    }
+  }catch(e){/* si falla, queda el datalist como esté */}
 }
 function render(){
-  // datalist de empresas
-  const empresas=[...new Set(CLIENTES.map(c=>c.cliente).filter(Boolean))];
-  document.getElementById('empresas').innerHTML=empresas.map(e=>'<option value="'+e+'">').join('');
   const cont=document.getElementById('lista');
   if(!CLIENTES.length){cont.innerHTML='<div class="empty">Aún no hay accesos. Crea el primero con "Nuevo acceso".</div>';return;}
   // agrupar por empresa
