@@ -186,6 +186,11 @@
   .presu-ords{margin-top:12px;border-top:1px solid var(--b2);padding-top:10px}
   .presu-ord{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;border-bottom:1px solid var(--b2)}
   .presu-ord:last-child{border-bottom:none}.presu-ord .s{font-weight:800;font-variant-numeric:tabular-nums}
+  .presu-ord-grp{border-top:1px solid var(--b2)}
+  .presu-ord-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;cursor:pointer}
+  .presu-ord-h b{font-size:13.5px}
+  .presu-chev{color:var(--mut);font-size:13px}
+  .presu-cons{padding:2px 0 10px 12px;border-left:2px solid var(--b2);margin:0 0 6px 2px}
 
   @media(max-width:860px){
     .shell{grid-template-columns:1fr}
@@ -197,6 +202,7 @@
     .main{padding:18px 16px 50px}
   }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -478,6 +484,7 @@ function irTab(t){
   if(t==='presupuesto')cargarPresupuesto();
 }
 /* PRESUPUESTO POR ÁREA (órdenes abiertas) */
+let PRESU=[];
 function COP(n){try{return (n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-CO');}catch(e){return '$'+n;}}
 async function cargarPresupuesto(){
   const cont=document.getElementById('presu-list');const nav=document.getElementById('nav-presupuesto');if(!cont)return;
@@ -490,21 +497,52 @@ async function cargarPresupuesto(){
       return;
     }
     if(nav)nav.style.display='';
-    cont.innerHTML=d.areas.map(a=>{
-      const pct=a.monto>0?Math.min(100,Math.round((a.usado/a.monto)*100)):0;
-      const cls=a.saldo<=0?'neg':(a.monto>0&&a.saldo/a.monto<0.15?'low':'');
-      const ords=(a.ordenes||[]).map(o=>`<div class="presu-ord"><span>Orden ${o.ctz}${o.obs?(' · '+o.obs.replace(/</g,'&lt;')):''}</span><span class="s">${COP(o.monto)} · usado ${COP(o.usado)}</span></div>`).join('');
+    PRESU=d.areas;
+    const btn=`<div style="text-align:right;margin-bottom:14px"><button class="sug-btn" onclick="descargarPresuExcel()">⬇ Descargar Excel</button></div>`;
+    cont.innerHTML=btn+d.areas.map((a,ai)=>{
+      const cls=a.saldo<=0?'neg':(a.contratado>0&&a.saldo/a.contratado<0.15?'low':'');
+      const ords=(a.ordenes||[]).map((o,oi)=>{
+        const consumos=(o.consumos||[]).map(c=>`<div class="presu-ord"><span>${c.fecha?(c.fecha+' · '):''}${(c.descripcion||('Cot '+c.ctz)).replace(/</g,'&lt;')}${c.solicito?(' <span style="color:var(--mut)">('+c.solicito+')</span>'):''}</span><span class="s">${COP(c.costo)}</span></div>`).join('');
+        const ocTxt=(o.oc||('Orden '+o.ctz)).replace(/</g,'&lt;');
+        return `<div class="presu-ord-grp">
+          <div class="presu-ord-h" onclick="togglePresuOrd(${ai},${oi})">
+            <div><b>${ocTxt}</b><div class="ag-meta">Contratado ${COP(o.monto)} · Consumido ${COP(o.usado)}${o.saldo!=null?(' · Saldo '+COP(o.saldo)):''}</div></div>
+            <span class="presu-chev" id="chev-${ai}-${oi}">▸</span>
+          </div>
+          <div class="presu-cons" id="cons-${ai}-${oi}" style="display:none">${consumos||'<div class="presu-ord" style="color:var(--mut)">Sin consumos registrados</div>'}</div>
+        </div>`;
+      }).join('');
       return `<div class="presu-area">
         <div class="presu-h">
           <div class="presu-area-nom">Área ${a.area}</div>
           <div class="presu-saldo"><span>Saldo disponible</span><b class="${cls}">${COP(a.saldo)}</b></div>
         </div>
-        <div class="presu-bar"><i style="width:${pct}%"></i></div>
-        <div class="presu-nums"><div>Presupuesto: <b>${COP(a.monto)}</b></div><div>Ejecutado: <b>${COP(a.usado)}</b> (${pct}%)</div><div>Órdenes: <b>${(a.ordenes||[]).length}</b></div></div>
-        ${ords?('<div class="presu-ords">'+ords+'</div>'):''}
+        <div class="presu-nums"><div>Contratado: <b>${COP(a.contratado)}</b></div><div>Consumido (histórico): <b>${COP(a.consumidoHist)}</b></div><div>Órdenes: <b>${(a.ordenes||[]).length}</b></div></div>
+        <div class="presu-ords">${ords}</div>
       </div>`;
     }).join('');
   }catch(e){cont.innerHTML='<div class="empty">No se pudo cargar el presupuesto.</div>';}
+}
+function togglePresuOrd(ai,oi){
+  const el=document.getElementById('cons-'+ai+'-'+oi),ch=document.getElementById('chev-'+ai+'-'+oi);
+  const open=el.style.display==='none';el.style.display=open?'block':'none';if(ch)ch.textContent=open?'▾':'▸';
+}
+function descargarPresuExcel(){
+  const filas=[['Área','Orden / OC','Fecha','Cot. Relacionada','Descripción','Costo','Solicitó','Acta']];
+  PRESU.forEach(a=>{(a.ordenes||[]).forEach(o=>{
+    (o.consumos||[]).forEach(c=>filas.push([a.area,(o.oc||('Orden '+o.ctz)),c.fecha||'',c.ctz||'',c.descripcion||'',c.costo||0,c.solicito||'',c.acta||'']));
+    filas.push([a.area,(o.oc||('Orden '+o.ctz)),'','','Saldo disponible del área '+a.area,a.saldo||0,'','']);
+  });});
+  const nombre='Presupuesto_'+CLIENTE.replace(/[^A-Za-z0-9]+/g,'_')+(AREA?('_'+AREA):'')+'.xlsx';
+  try{
+    if(window.XLSX){
+      const ws=XLSX.utils.aoa_to_sheet(filas);ws['!cols']=[{wch:12},{wch:20},{wch:12},{wch:14},{wch:46},{wch:16},{wch:16},{wch:12}];
+      const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Presupuesto');XLSX.writeFile(wb,nombre);
+    }else{ // respaldo CSV si no cargó SheetJS
+      const csv='﻿'+filas.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=nombre.replace('.xlsx','.csv');a.click();
+    }
+  }catch(e){alert('No se pudo generar el Excel.');}
 }
 
 /* ESTADO */

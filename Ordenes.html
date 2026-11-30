@@ -135,14 +135,14 @@ async function cargar(){
 }
 
 function render(cortes){
-  // Resumen — modelo de cortes con acumulado: el saldo NO se suma por corte.
-  // Saldo disponible real = contratado total − consumido total (= último TOTAL DISPONIBLE).
-  let usadoTotal=0, montoTotal=0;
+  // Resumen — el saldo disponible NO se suma por corte: es el ÚLTIMO TOTAL (celda amarilla).
+  let usadoTotal=0, montoTotal=0, saldoFinal=null;
   cortes.forEach(c=>{
     const u = (c.usado>0) ? c.usado : (c.hijas||[]).reduce((a,h)=>a+(h.costo||0),0);
     usadoTotal += u; montoTotal += (c.monto||0);
+    if (c.saldo!=null) saldoFinal = c.saldo;
   });
-  let saldoTotal = montoTotal - usadoTotal;
+  let saldoTotal = (saldoFinal!=null) ? saldoFinal : (montoTotal - usadoTotal);
   document.getElementById("sumbar").innerHTML = `
     <div class="sb"><span>Órdenes</span><b>${cortes.length}</b></div>
     <div class="sb"><span>Contratado</span><b>${COP(montoTotal)}</b></div>
