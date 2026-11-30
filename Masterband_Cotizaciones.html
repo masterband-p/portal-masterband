@@ -24,6 +24,27 @@
   .drop{border:2px dashed var(--border);border-radius:11px;padding:20px;text-align:center;color:var(--mut);font-size:13px;cursor:pointer;background:#FAFBFC}
   .drop:hover,.drop.over{border-color:var(--rojo);color:var(--rojo-d)}.drop b{color:var(--ink)}
   .hint{font-size:11.5px;color:var(--mut);margin-top:8px}
+  .sugbox{background:var(--surface);border:1px solid var(--amber);border-left:4px solid var(--amber);border-radius:14px;padding:16px 18px;margin:18px 0;box-shadow:var(--sh)}
+  .sugbox h3{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--amber);margin-bottom:4px}
+  .sug-count{background:var(--amber-l);color:var(--amber);border-radius:999px;padding:2px 9px;font-size:11px;margin-left:6px}
+  .sugrow{border:1px solid var(--border);border-radius:11px;padding:13px 15px;margin-bottom:10px}
+  .sugrow.done{opacity:.6}
+  .sug-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .sug-desc{font-weight:800;font-size:14px}.sug-sub{font-size:12px;color:var(--dim);margin-top:2px}
+  .sug-nota{font-size:12px;color:var(--amber);margin-top:5px}
+  .sug-ctrl{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-top:11px}
+  .sug-ctrl .fld{display:flex;flex-direction:column;gap:4px}.sug-ctrl label{font-size:10.5px;font-weight:700;color:var(--dim)}
+  .sug-ctrl input{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit}
+  .sbtn{border:none;border-radius:8px;padding:9px 15px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .sbtn.ok{background:var(--verde);color:#fff}.sbtn.no{background:#fff;color:var(--rojo);border:1px solid var(--rojo)}
+  .sug-estado{font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px}
+  .se-sug{background:var(--amber-l);color:var(--amber)}.se-ok{background:var(--verde-l);color:#15733f}.se-no{background:var(--rojo-l);color:var(--rojo-d)}
+  .progbox{background:var(--surface);border:1px solid var(--verde);border-left:4px solid var(--verde);border-radius:14px;padding:16px 18px;margin:18px 0;box-shadow:var(--sh)}
+  .progbox h3{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--verde);margin-bottom:4px}
+  .prog-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+  .prog-row .fld{display:flex;flex-direction:column;gap:4px}.prog-row label{font-size:10.5px;font-weight:700;color:var(--dim)}
+  .prog-row select,.prog-row input{border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;background:var(--surface);color:var(--ink)}
+  .prog-row select{min-width:240px}.prog-row .sbtn.ok{padding:10px 16px}
   .prev{display:none;margin-top:12px}.prev.on{display:block}
   .prevrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#F7F8FA;border:1px solid var(--border);border-radius:9px;padding:10px 14px}
   .pill{font-size:12.5px;color:var(--dim)}.pill b{color:var(--ink);font-size:15px}
@@ -66,6 +87,25 @@
 <div class="wrap" id="app">
   <div class="title">Cotizaciones de compras</div>
   <div class="subtitle">Sube el listado semanal de compras y gestiona cada cotización: alcance, fecha estimada y envío.</div>
+
+  <div class="sugbox" id="sugbox" style="display:none">
+    <h3>Fechas sugeridas por el cliente <span class="sug-count" id="sug-count"></span></h3>
+    <div class="hint" style="margin:2px 0 12px">El cliente propuso estas fechas de ejecución/entrega en planta. Confírmalas (ajustando la fecha si hace falta) o recházalas; al confirmar se crea la jornada en la Programación y se avisa al cliente.</div>
+    <div id="sug-list"></div>
+  </div>
+
+  <div class="progbox">
+    <h3>Programar ejecución para el cliente</h3>
+    <div class="hint" style="margin:2px 0 12px">Fija la fecha en que Masterband ejecutará un trabajo con OC. Se crea la jornada en la Programación y el cliente la verá en su calendario, para que tenga previsto cuándo se ejecutará.</div>
+    <div class="prog-row">
+      <div class="fld"><label>Trabajo con OC</label>
+        <select id="prog-ot"><option value="">Seleccione un trabajo…</option></select></div>
+      <div class="fld"><label>Fecha de ejecución</label><input type="date" id="prog-fecha"></div>
+      <div class="fld"><label>Hora (opcional)</label><input type="time" id="prog-hora"></div>
+      <button class="sbtn ok" id="prog-btn" onclick="enviarProgramacion()">Programar y avisar al cliente</button>
+    </div>
+    <div id="prog-msg" style="font-size:12.5px;margin-top:10px;color:var(--dim)"></div>
+  </div>
 
   <div class="upbox">
     <h3>Subir listado semanal (Excel)</h3>
@@ -250,6 +290,7 @@ function render(){
   document.getElementById('count').innerHTML='<b>'+COTIZS.length+'</b> en total';
   const dlc=document.getElementById('dl-clientes');if(dlc){const cl=[...new Set(COTIZS.map(c=>c.cliente).filter(Boolean))];dlc.innerHTML=cl.map(c=>'<option value="'+c+'">').join('');}
   const cont=document.getElementById('list');
+  llenarProgOT();
   if(!lista.length){cont.innerHTML='<div class="empty">'+(COTIZS.length?'Sin resultados':'Aún no hay cotizaciones. Sube el Excel de compras.')+'</div>';return;}
   cont.innerHTML=lista.map(c=>{
     if(c.editable===false)return filaReadOnly(c);
@@ -319,7 +360,85 @@ drop.addEventListener('drop',e=>{if(e.dataTransfer.files&&e.dataTransfer.files[0
 /* ---------- Embed ---------- */
 (function(){var p=new URLSearchParams(location.search);
   if(p.get('embed')==='1'){var st=document.createElement('style');st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';document.head.appendChild(st);}
-  window.addEventListener('load',function(){cargar();cargarContactos();});})();
+  window.addEventListener('load',function(){cargar();cargarContactos();cargarSugerencias();});})();
+
+/* ---------- Sugerencias de fecha del cliente ---------- */
+let SUGS=[];
+async function cargarSugerencias(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=sugerencias&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    SUGS=(d&&d.ok&&Array.isArray(d.sugerencias))?d.sugerencias:[];
+    renderSugerencias();
+  }catch(e){}
+}
+function esClass(est){const e=(est||'').toLowerCase();if(/confirm|acept/.test(e))return['se-ok','Confirmada'];if(/rechaz/.test(e))return['se-no','Rechazada'];return['se-sug','Sugerida'];}
+function renderSugerencias(){
+  const box=document.getElementById('sugbox'),cont=document.getElementById('sug-list');
+  if(!box||!cont)return;
+  if(!SUGS.length){box.style.display='none';return;}
+  const pend=SUGS.filter(s=>/suger/i.test(s.estado)).length;
+  box.style.display='';
+  document.getElementById('sug-count').textContent=pend?(pend+' por revisar'):'al día';
+  cont.innerHTML=SUGS.map(s=>{
+    const ec=esClass(s.estado);const pendiente=/suger/i.test(s.estado);
+    return `<div class="sugrow ${pendiente?'':'done'}" data-ctz="${s.ctz}">
+      <div class="sug-top">
+        <div>
+          <div class="sug-desc">${s.descripcion||('OC '+(s.oc||s.ctz))}</div>
+          <div class="sug-sub">${s.cliente||''}${s.area?(' · '+s.area):''} · ${s.oc?('OC '+s.oc):('Cot '+s.ctz)} · sugerida: <b>${s.fechaTxt||'—'}</b></div>
+          ${s.nota?('<div class="sug-nota">Nota del cliente: '+s.nota+'</div>'):''}
+        </div>
+        <span class="sug-estado ${ec[0]}">${ec[1]}</span>
+      </div>
+      ${pendiente?`<div class="sug-ctrl">
+        <div class="fld"><label>Fecha (ajústala si hace falta)</label><input type="date" class="s-fecha" value="${s.fecha||''}"></div>
+        <div class="fld"><label>Hora (opcional)</label><input type="time" class="s-hora"></div>
+        <button class="sbtn ok" onclick="resolverSug('${s.ctz}','Confirmada',this)">Confirmar</button>
+        <button class="sbtn no" onclick="resolverSug('${s.ctz}','Rechazada',this)">Rechazar</button>
+      </div>`:''}
+    </div>`;
+  }).join('');
+}
+/* ---------- Programar ejecución para el cliente ---------- */
+function llenarProgOT(){
+  const sel=document.getElementById('prog-ot');if(!sel)return;
+  const conOC=(COTIZS||[]).filter(c=>c.fuente==='consecutivo'&&c.noOC&&c.etapa>=3&&c.etapa<=4);
+  const actual=sel.value;
+  sel.innerHTML='<option value="">Seleccione un trabajo…</option>'+
+    conOC.map(c=>`<option value="${c.numeroCot}">${c.cliente||''}${c.area?(' · '+c.area):''} · OC ${c.noOC} · ${(c.colillaCot||c.colilla||'Trabajo').replace(/"/g,'')}</option>`).join('');
+  if(conOC.some(c=>String(c.numeroCot)===actual))sel.value=actual;
+  const btn=document.getElementById('prog-btn');if(btn)btn.disabled=!conOC.length;
+  if(!conOC.length)document.getElementById('prog-msg').textContent='Aparecerán aquí los trabajos con OC recibida o en ejecución.';
+}
+function enviarProgramacion(){
+  const ctz=document.getElementById('prog-ot').value;
+  const fecha=document.getElementById('prog-fecha').value;
+  const hora=document.getElementById('prog-hora').value;
+  const msg=document.getElementById('prog-msg'),btn=document.getElementById('prog-btn');
+  if(!ctz){msg.style.color='var(--rojo)';msg.textContent='Elija el trabajo.';return;}
+  if(!fecha){msg.style.color='var(--rojo)';msg.textContent='Elija la fecha de ejecución.';return;}
+  btn.disabled=true;msg.style.color='var(--dim)';msg.textContent='Programando…';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'programar_fecha',ctz:ctz,fecha:fecha,hora:hora,por:ROL})})
+    .then(r=>r.json()).then(d=>{
+      if(d&&d.ok){msg.style.color='var(--verde)';msg.textContent='✓ Jornada programada y cliente avisado. Ya aparece en su calendario.';document.getElementById('prog-ot').value='';document.getElementById('prog-hora').value='';cargar();cargarSugerencias();}
+      else{msg.style.color='var(--rojo)';msg.textContent=(d&&d.error)||'No se pudo programar.';}
+      btn.disabled=false;
+    }).catch(e=>{msg.style.color='var(--rojo)';msg.textContent='Error de conexión.';btn.disabled=false;});
+}
+function resolverSug(ctz,estado,btn){
+  const row=document.querySelector('.sugrow[data-ctz="'+ctz+'"]');
+  const fecha=row?(row.querySelector('.s-fecha')?row.querySelector('.s-fecha').value:''):'';
+  const hora=row?(row.querySelector('.s-hora')?row.querySelector('.s-hora').value:''):'';
+  if(estado==='Confirmada'&&!fecha){toast('Falta la fecha','err');return;}
+  row.querySelectorAll('.sbtn').forEach(b=>b.disabled=true);
+  if(btn)btn.textContent='…';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'resolver_sugerencia',ctz:ctz,estado:estado,fecha:fecha,hora:hora,por:ROL})})
+    .then(r=>r.json()).then(d=>{
+      if(d&&d.ok){toast(estado==='Confirmada'?'✓ Fecha confirmada y programada':'Sugerencia rechazada','ok');cargarSugerencias();cargar();}
+      else{toast('✕ '+((d&&d.error)||'Error'),'err');row.querySelectorAll('.sbtn').forEach(b=>b.disabled=false);}
+    }).catch(e=>{toast('✕ Error de conexión','err');row.querySelectorAll('.sbtn').forEach(b=>b.disabled=false);});
+}
 </script>
 </body>
 </html>
