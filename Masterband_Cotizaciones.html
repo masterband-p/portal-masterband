@@ -41,6 +41,9 @@
   .qr-desc{font-size:14px;font-weight:700}.qr-sub{font-size:11.5px;color:var(--mut);margin-top:2px}
   .qbadge{font-size:11px;font-weight:800;border-radius:999px;padding:4px 11px;white-space:nowrap}
   .b-rev{background:var(--b2);color:var(--dim)}.b-alc{background:var(--azul-l);color:#2451a6}.b-fue{background:var(--rojo-l);color:var(--rojo-d)}.b-env{background:var(--verde-l);color:#15733f}
+  .b-apr{background:var(--azul-l);color:#2451a6}.b-oc{background:#e8eefb;color:#2451a6}.b-proc{background:var(--azul-l);color:#2451a6}.b-fin{background:var(--verde-l);color:#15733f}
+  .b-ne{background:#FFF1D6;color:#8a5a00}.b-ent{background:var(--verde-l);color:#15733f}.b-fac{background:#efeafc;color:#6b46c1}
+  .qr-ro{display:flex;gap:14px;flex-wrap:wrap;padding:9px 2px 2px;font-size:12px;color:var(--dim)}.qr-ro b{color:var(--ink)}
   .qr-ctrl{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:13px;padding-top:13px;border-top:1px solid var(--b2)}
   .fld{display:flex;flex-direction:column;gap:4px}
   .fld label{font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
@@ -107,6 +110,9 @@
     <button class="fbtn" data-f="rev" onclick="setF('rev')">En revisión</button>
     <button class="fbtn" data-f="alc" onclick="setF('alc')">En alcance</button>
     <button class="fbtn" data-f="env" onclick="setF('env')">Enviadas</button>
+    <button class="fbtn" data-f="proc" onclick="setF('proc')">En proceso</button>
+    <button class="fbtn" data-f="ne" onclick="setF('ne')">Pendiente por NE</button>
+    <button class="fbtn" data-f="ent" onclick="setF('ent')">Entregadas</button>
     <span class="count" id="count"></span>
   </div>
   <div id="list"><div class="empty">Cargando…</div></div>
@@ -205,26 +211,48 @@ function confirmarCarga(){
 /* ---------- Listado y gestión ---------- */
 async function cargar(){
   try{
-    const res=await fetch(BACKEND+'?tabla=cotizaciones_pipeline&cliente=admin&nocache='+Date.now(),{cache:'no-store'});
+    const res=await fetch(BACKEND+'?tabla=cotizaciones_pipeline&incluir=1&cliente=admin&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json();
     COTIZS=(d&&d.ok&&Array.isArray(d.cotizaciones))?d.cotizaciones:[];
     render();
   }catch(e){document.getElementById('list').innerHTML='<div class="empty">No se pudo cargar</div>';}
 }
 function setF(f){filtro=f;document.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===f));render();}
-function badge(estado){const m={'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-alc','En alcance'],'FUERA DE ALCANCE':['b-fue','Fuera de alcance'],'EN REVISIÓN':['b-rev','En revisión']};const x=m[estado]||['b-rev','En revisión'];return '<span class="qbadge '+x[0]+'">'+x[1]+'</span>';}
+function badge(estado){const m={'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-alc','En alcance'],'FUERA DE ALCANCE':['b-fue','Fuera de alcance'],'EN REVISIÓN':['b-rev','En revisión'],'APROBADA':['b-apr','Aprobada'],'OC RECIBIDA':['b-oc','Orden recibida'],'EN PROCESO':['b-proc','En proceso'],'FINALIZADO':['b-fin','Finalizado'],'PENDIENTE POR NE':['b-ne','Pendiente por NE'],'ENTREGADO':['b-ent','Entregado'],'FACTURADO':['b-fac','Facturado']};const x=m[estado]||['b-rev','En revisión'];return '<span class="qbadge '+x[0]+'">'+x[1]+'</span>';}
+const PROCESO=['OC RECIBIDA','EN PROCESO','FINALIZADO'];
+const ENTREG=['ENTREGADO','FACTURADO'];
+// Fila de sólo lectura para cotizaciones/órdenes que ya están en la hoja Consecutivo
+function filaReadOnly(c){
+  const datos=[];
+  if(c.noOC)datos.push('OC <b>'+c.noOC+'</b>');
+  if(c.fecha)datos.push('inicio <b>'+c.fecha+'</b>');
+  if(c.fechaEstimada)datos.push('fin <b>'+c.fechaEstimada+'</b>');
+  if(c.estado==='PENDIENTE POR NE')datos.push('<span style="color:#8a5a00">acta firmada · falta NE</span>');
+  if(c.ne)datos.push('NE <b>'+c.ne+'</b>');
+  return `<div class="qrow">
+    <div class="qr-top">
+      <div><div class="qr-desc">${c.colillaCot||c.colilla||'—'}</div><div class="qr-sub">${c.cliente||''}${c.area?(' · '+c.area):''} · Cotización N° ${c.numeroCot||'—'} · seguimiento desde órdenes</div></div>
+      ${badge(c.estado)}
+    </div>
+    <div class="qr-ro">${datos.length?datos.join(' &nbsp;·&nbsp; '):'En seguimiento'}</div>
+  </div>`;
+}
 function render(){
   const q=(document.getElementById('q').value||'').toLowerCase().trim();
   let lista=COTIZS.slice();
   if(filtro==='rev')lista=lista.filter(c=>c.estado==='EN REVISIÓN');
   if(filtro==='alc')lista=lista.filter(c=>c.estado==='EN ALCANCE');
   if(filtro==='env')lista=lista.filter(c=>c.estado==='ENVIADA');
-  if(q)lista=lista.filter(c=>(c.cliente+' '+c.colilla+' '+c.colillaCot+' '+c.numeroCot).toLowerCase().includes(q));
+  if(filtro==='proc')lista=lista.filter(c=>PROCESO.indexOf(c.estado)>=0);
+  if(filtro==='ne')lista=lista.filter(c=>c.estado==='PENDIENTE POR NE');
+  if(filtro==='ent')lista=lista.filter(c=>ENTREG.indexOf(c.estado)>=0);
+  if(q)lista=lista.filter(c=>(c.cliente+' '+c.colilla+' '+c.colillaCot+' '+c.numeroCot+' '+(c.noOC||'')).toLowerCase().includes(q));
   document.getElementById('count').innerHTML='<b>'+COTIZS.length+'</b> en total';
   const dlc=document.getElementById('dl-clientes');if(dlc){const cl=[...new Set(COTIZS.map(c=>c.cliente).filter(Boolean))];dlc.innerHTML=cl.map(c=>'<option value="'+c+'">').join('');}
   const cont=document.getElementById('list');
   if(!lista.length){cont.innerHTML='<div class="empty">'+(COTIZS.length?'Sin resultados':'Aún no hay cotizaciones. Sube el Excel de compras.')+'</div>';return;}
   cont.innerHTML=lista.map(c=>{
+    if(c.editable===false)return filaReadOnly(c);
     const alc=String(c.alcance||'').toUpperCase();
     const env=String(c.enviada||'').toUpperCase()==='SI'||String(c.enviada||'').toUpperCase()==='SÍ';
     return `<div class="qrow" data-id="${c.id}">
