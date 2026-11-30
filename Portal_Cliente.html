@@ -148,8 +148,44 @@
   .sug-row select{min-width:230px}.sug-row .f-nota{flex:1;min-width:160px}
   .sug-btn{border:none;background:var(--rojo);color:#fff;font-weight:800;font-size:13px;border-radius:8px;padding:10px 18px;cursor:pointer;font-family:inherit}
   .sug-btn:disabled{opacity:.5;cursor:default}
+  /* Campanita de notificaciones */
+  .main-head{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:-4px 0 14px}
+  .bell-wrap{position:relative}
+  .bell{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:10px;width:40px;height:40px;cursor:pointer;color:var(--dim);display:flex;align-items:center;justify-content:center}
+  .bell:hover{border-color:var(--rojo);color:var(--rojo)}
+  .bell-badge{position:absolute;top:-6px;right:-6px;background:var(--rojo);color:#fff;font-size:10.5px;font-weight:800;min-width:18px;height:18px;border-radius:999px;display:none;align-items:center;justify-content:center;padding:0 5px}
+  .notif-pop{position:absolute;right:0;top:48px;width:330px;max-width:84vw;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.14);z-index:50;display:none;overflow:hidden}
+  .notif-pop.open{display:block}
+  .notif-head{padding:12px 15px;border-bottom:1px solid var(--border);font-weight:800;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  .notif-head button{border:none;background:none;color:var(--rojo);font-size:11.5px;font-weight:700;cursor:pointer}
+  .notif-list{max-height:360px;overflow:auto}
+  .notif-item{padding:11px 15px;border-bottom:1px solid var(--b2);font-size:12.5px;cursor:pointer}
+  .notif-item:hover{background:var(--b2)}
+  .notif-item .nm{color:var(--ink);line-height:1.35}.notif-item .nf{color:var(--mut);font-size:11px;margin-top:3px}
+  .notif-empty{padding:22px 15px;text-align:center;color:var(--mut);font-size:12.5px}
   .cal-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:14px}
   .cal-leg .li{display:flex;align-items:center;gap:6px}.cal-leg .d{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .agenda-wrap{margin-top:20px;border-top:1px solid var(--border);padding-top:16px}
+  .agenda-tit{font-weight:800;font-size:14px;margin-bottom:10px}
+  .ag-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--b2)}
+  .ag-item:last-child{border-bottom:none}
+  .ag-fch{min-width:76px;font-weight:800;color:var(--rojo)}
+  .ag-desc{flex:1}.ag-desc b{color:var(--ink)}.ag-meta{font-size:11.5px;color:var(--mut);margin-top:2px}
+  .ag-tag{font-size:10px;font-weight:800;border-radius:999px;padding:2px 9px;background:var(--verde-l);color:#15733f;white-space:nowrap}
+  .ag-tag.prog{background:var(--azul-l);color:#2451a6}
+  /* Presupuesto por área */
+  .presu-area{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:16px;box-shadow:var(--sh)}
+  .presu-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .presu-area-nom{font-weight:800;font-size:16px}
+  .presu-saldo{text-align:right}.presu-saldo span{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);display:block}
+  .presu-saldo b{font-size:22px;font-variant-numeric:tabular-nums;color:var(--verde)}
+  .presu-saldo b.low{color:var(--amber)}.presu-saldo b.neg{color:var(--rojo)}
+  .presu-bar{height:8px;border-radius:999px;background:var(--b2);overflow:hidden;margin:10px 0}
+  .presu-bar i{display:block;height:100%;background:var(--rojo);border-radius:999px}
+  .presu-nums{display:flex;gap:18px;font-size:12px;color:var(--dim);flex-wrap:wrap}.presu-nums b{color:var(--ink)}
+  .presu-ords{margin-top:12px;border-top:1px solid var(--b2);padding-top:10px}
+  .presu-ord{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:12.5px;border-bottom:1px solid var(--b2)}
+  .presu-ord:last-child{border-bottom:none}.presu-ord .s{font-weight:800;font-variant-numeric:tabular-nums}
 
   @media(max-width:860px){
     .shell{grid-template-columns:1fr}
@@ -201,6 +237,7 @@
         <div class="sec-lbl">Mis trabajos</div>
         <div class="navitem" data-t="estado" onclick="irTab('estado')"><span class="nico" data-ic="box"></span> Estado de órdenes</div>
         <div class="navitem" data-t="cotiz" onclick="irTab('cotiz')"><span class="nico" data-ic="clipboard"></span> Cotizaciones</div>
+        <div class="navitem" data-t="presupuesto" onclick="irTab('presupuesto')" id="nav-presupuesto"><span class="nico" data-ic="wallet"></span> Presupuesto por área</div>
         <div class="sec-lbl">Herramientas</div>
         <div class="navitem" data-t="mano" onclick="irTab('mano')"><span class="nico" data-ic="calculator"></span> Cotizar mano de obra</div>
       </nav>
@@ -211,6 +248,18 @@
     </aside>
 
     <main class="main">
+      <div class="main-head">
+        <div class="bell-wrap">
+          <button class="bell" onclick="toggleNotifs(event)" aria-label="Notificaciones">
+            <span data-ic="bell"></span>
+            <span class="bell-badge" id="bell-badge">0</span>
+          </button>
+          <div class="notif-pop" id="notif-pop">
+            <div class="notif-head"><span>Notificaciones</span><button onclick="marcarTodas()">Marcar todas leídas</button></div>
+            <div class="notif-list" id="notif-list"><div class="notif-empty">Sin novedades</div></div>
+          </div>
+        </div>
+      </div>
       <!-- INICIO -->
       <div class="page on" id="pg-inicio">
         <div class="h1">Bienvenido</div>
@@ -255,6 +304,10 @@
           <span class="li"><span class="d ev-programado"></span> Jornada programada</span>
           <span class="li"><span class="d ev-sugerida"></span> Fecha que usted sugirió</span>
           <span class="li"><span class="d ev-confirmada"></span> Fecha confirmada por Masterband</span>
+        </div>
+        <div class="agenda-wrap">
+          <div class="agenda-tit">Trabajos de su área ya programados</div>
+          <div id="agenda-list"><div class="empty">Aún no hay trabajos programados.</div></div>
         </div>
       </div>
 
@@ -308,6 +361,13 @@
         <div id="cotiz-list"><div class="loading">Cargando cotizaciones…</div></div>
       </div>
 
+      <!-- PRESUPUESTO POR ÁREA (órdenes abiertas) -->
+      <div class="page" id="pg-presupuesto">
+        <div class="h1">Presupuesto por área</div>
+        <div class="psub">Saldo disponible de sus órdenes abiertas por área. El área de Ingeniería no maneja órdenes abiertas.</div>
+        <div id="presu-list"><div class="loading">Cargando presupuesto…</div></div>
+      </div>
+
       <!-- MANO DE OBRA -->
       <div class="page" id="pg-mano">
         <div class="h1">Cotizar mano de obra</div>
@@ -341,7 +401,9 @@ const PATHS={
   calculator:'M6 3h12v18H6zM9 7h6M8.5 11h.5M12 11h.5M15.5 11h.5M8.5 14h.5M12 14h.5M15.5 14v3.5M8.5 17.5h4',
   tools:'M14 7a3 3 0 0 0 4 3l3 3-4 4-3-3a3 3 0 0 0-3-4M10.5 10.5 4 17a2 2 0 0 0 3 3l6.5-6.5M14 7l-3-3',
   check:'M9 11.5l2 2 4-4M12 3l2.5 2 3.5-.3.5 3.4 2 2.9-2 2.9-.5 3.4-3.5-.3L12 21l-2.5-2-3.5.3-.5-3.4-2-2.9 2-2.9.5-3.4 3.5.3z',
-  send:'M22 2 11 13M22 2l-7 20-4-9-9-4z'
+  send:'M22 2 11 13M22 2l-7 20-4-9-9-4z',
+  bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
+  wallet:'M3 7a2 2 0 0 1 2-2h13v4M3 7v10a2 2 0 0 0 2 2h14V7M16 12.5h4v3h-4a1.5 1.5 0 0 1 0-3z'
 };
 function ic(name,size){const p=PATHS[name];if(!p)return '';const s=size||18;
   return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${p.split('M').filter(Boolean).map(seg=>`<path d="M${seg}"/>`).join('')}</svg>`;}
@@ -368,7 +430,43 @@ function iniciarApp(){
   document.getElementById('cli-nombre').textContent=CLIENTE;
   document.getElementById('cli-area').textContent=AREA?('Área '+AREA):'Acceso general';
   pintarIconos();
-  cargarEstado(); cargarCotiz(); cargarCalendario(); cargarContactos();
+  cargarEstado(); cargarCotiz(); cargarCalendario(); cargarContactos(); cargarNotifs(); cargarPresupuesto();
+  if(!window._notifTimer)window._notifTimer=setInterval(cargarNotifs,60000);
+}
+
+/* NOTIFICACIONES (campanita) */
+let NOTIFS=[];
+async function cargarNotifs(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=notificaciones_cliente&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    NOTIFS=(d&&d.ok&&Array.isArray(d.avisos))?d.avisos:[];
+    renderNotifs();
+  }catch(e){}
+}
+function renderNotifs(){
+  const badge=document.getElementById('bell-badge'),list=document.getElementById('notif-list');
+  if(!badge||!list)return;
+  if(NOTIFS.length){badge.style.display='flex';badge.textContent=NOTIFS.length>9?'9+':NOTIFS.length;}
+  else badge.style.display='none';
+  list.innerHTML=NOTIFS.length?NOTIFS.map(n=>
+    `<div class="notif-item" onclick="marcarNotif('${n.id}')"><div class="nm">${(n.mensaje||'').replace(/</g,'&lt;')}</div><div class="nf">${n.fecha||''}${n.por?(' · '+n.por):''}</div></div>`
+  ).join(''):'<div class="notif-empty">Sin novedades</div>';
+}
+function toggleNotifs(ev){
+  if(ev)ev.stopPropagation();
+  const pop=document.getElementById('notif-pop');const abrir=!pop.classList.contains('open');
+  pop.classList.toggle('open',abrir);
+  if(abrir)cargarNotifs();
+}
+document.addEventListener('click',e=>{const p=document.getElementById('notif-pop');if(p&&p.classList.contains('open')&&!e.target.closest('.bell-wrap'))p.classList.remove('open');});
+function marcarNotif(id){
+  NOTIFS=NOTIFS.filter(n=>String(n.id)!==String(id));renderNotifs();
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'marcar_aviso',id:id})}).catch(e=>{});
+}
+function marcarTodas(){
+  const ids=NOTIFS.map(n=>n.id);NOTIFS=[];renderNotifs();
+  ids.forEach(id=>fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'marcar_aviso',id:id})}).catch(e=>{}));
 }
 function irTab(t){
   document.querySelectorAll('.navitem').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
@@ -377,6 +475,36 @@ function irTab(t){
   document.getElementById('side').classList.remove('open');
   if(t==='mano'&&!manoCargado){document.getElementById('mano-frame').src='Masterband_CotizadorServicio.html?embed=1';manoCargado=true;}
   if(t==='calendario')renderCalendario();
+  if(t==='presupuesto')cargarPresupuesto();
+}
+/* PRESUPUESTO POR ÁREA (órdenes abiertas) */
+function COP(n){try{return (n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-CO');}catch(e){return '$'+n;}}
+async function cargarPresupuesto(){
+  const cont=document.getElementById('presu-list');const nav=document.getElementById('nav-presupuesto');if(!cont)return;
+  try{
+    const res=await fetch(BACKEND+'?tabla=presupuesto_cliente&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    if(!d||!d.ok||!d.aplica||!Array.isArray(d.areas)||!d.areas.length){
+      if(nav)nav.style.display='none'; // no aplica: oculta la pestaña
+      cont.innerHTML='<div class="empty">No hay órdenes abiertas disponibles para su acceso.'+(AREA&&/ingenier/i.test(AREA)?' El área de Ingeniería no maneja órdenes abiertas.':'')+'</div>';
+      return;
+    }
+    if(nav)nav.style.display='';
+    cont.innerHTML=d.areas.map(a=>{
+      const pct=a.monto>0?Math.min(100,Math.round((a.usado/a.monto)*100)):0;
+      const cls=a.saldo<=0?'neg':(a.monto>0&&a.saldo/a.monto<0.15?'low':'');
+      const ords=(a.ordenes||[]).map(o=>`<div class="presu-ord"><span>Orden ${o.ctz}${o.obs?(' · '+o.obs.replace(/</g,'&lt;')):''}</span><span class="s">${COP(o.monto)} · usado ${COP(o.usado)}</span></div>`).join('');
+      return `<div class="presu-area">
+        <div class="presu-h">
+          <div class="presu-area-nom">Área ${a.area}</div>
+          <div class="presu-saldo"><span>Saldo disponible</span><b class="${cls}">${COP(a.saldo)}</b></div>
+        </div>
+        <div class="presu-bar"><i style="width:${pct}%"></i></div>
+        <div class="presu-nums"><div>Presupuesto: <b>${COP(a.monto)}</b></div><div>Ejecutado: <b>${COP(a.usado)}</b> (${pct}%)</div><div>Órdenes: <b>${(a.ordenes||[]).length}</b></div></div>
+        ${ords?('<div class="presu-ords">'+ords+'</div>'):''}
+      </div>`;
+    }).join('');
+  }catch(e){cont.innerHTML='<div class="empty">No se pudo cargar el presupuesto.</div>';}
 }
 
 /* ESTADO */
@@ -393,7 +521,7 @@ function tarjetaOrden(t){
   const PASOS=['Orden recibida','En ejecución','Finalizado','Entregado'];
   const steps=PASOS.map((lab,i)=>{const n=i+1;const cls=n<t.paso?'done':(n===t.paso?'cur':'');return `<div class="step ${cls}"><div class="bar"></div><div class="dot">${n<t.paso?'✓':n}</div><div class="lab">${lab}</div></div>`;}).join('');
   const fechas=[];if(t.fechaIni)fechas.push('Inicio: <b>'+t.fechaIni+'</b>');if(t.fechaFin)fechas.push('Finalización: <b>'+t.fechaFin+'</b>');
-  const obst=t.obstaculo?`<div class="obst">⚠ <div><b>Novedad:</b> ${t.obstaculo}</div></div>`:'';
+  const obst=t.obstaculo?`<div class="obst">⚠ <div><b>Novedad de Masterband:</b> ${t.obstaculo}${t.novFecha?(' <span style="color:var(--mut);font-weight:400">· '+t.novFecha+'</span>'):''}</div></div>`:'';
   return `<div class="ocard"><div class="oc-top"><div>
       <div class="oc-desc">${t.colilla||'Trabajo'}</div>
       <div class="oc-meta">${t.area?(t.area+' · '):''}${t.noOC?('OC <b>'+t.noOC+'</b> · '):''}Cotización <b>${t.ctz}</b>${fechas.length?' · '+fechas.join(' · '):''}</div>
@@ -539,6 +667,25 @@ async function cargarCalendario(){
     EVENTOS=(d&&d.ok&&Array.isArray(d.eventos))?d.eventos:[];
     renderCalendario();
   }catch(e){}
+  cargarAgenda();
+}
+/* Agenda: trabajos del cliente ya programados (cronograma alineado) */
+async function cargarAgenda(){
+  const cont=document.getElementById('agenda-list');if(!cont)return;
+  try{
+    const hoy=new Date().toISOString().split('T')[0];
+    const res=await fetch(BACKEND+'?tabla=cronograma&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&desde='+hoy+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    const lista=(d&&d.ok&&Array.isArray(d.trabajos))?d.trabajos:[];
+    if(!lista.length){cont.innerHTML='<div class="empty">Aún no hay trabajos programados para las próximas fechas.</div>';return;}
+    const item=c=>`<div class="ag-item"><div class="ag-fch">${c.fechaTxt||''}</div><div class="ag-desc"><b>${c.descripcion||('OC '+c.oc)||'Trabajo'}</b><div class="ag-meta">${c.oc?('OC '+c.oc):('Cot '+c.ctz)}</div></div><span class="ag-tag ${c.estado==='Programada'?'prog':''}">${c.estado}</span></div>`;
+    if(!AREA){ // acceso a todas las áreas: agrupa por área
+      const porArea={};lista.forEach(c=>{const a=c.area||'Sin área';(porArea[a]=porArea[a]||[]).push(c);});
+      cont.innerHTML=Object.keys(porArea).sort().map(a=>`<div class="ag-area-h" style="font-weight:800;font-size:12px;color:var(--dim);margin:12px 0 4px">${a}</div>`+porArea[a].map(item).join('')).join('');
+    } else {
+      cont.innerHTML=lista.map(item).join('');
+    }
+  }catch(e){cont.innerHTML='<div class="empty">No se pudo cargar la agenda.</div>';}
 }
 function calMes(delta){calRef.setMonth(calRef.getMonth()+delta);renderCalendario();}
 function calHoy(){calRef=new Date();renderCalendario();}
