@@ -346,6 +346,7 @@
         <div class="risk-strip" id="risk-strip"></div>
         <div class="tools">
           <input class="search" id="q-estado" placeholder="Buscar por descripción u orden de compra..." oninput="renderEstado()">
+          <select class="inp" id="f-area-estado" style="width:auto;min-width:150px;margin:0;display:none" onchange="renderEstado()"><option value="">Todas las áreas</option></select>
           <button class="fbtn on" data-e="todos" onclick="filtroEstado('todos')">Todas</button>
           <button class="fbtn" data-e="proceso" onclick="filtroEstado('proceso')">En ejecución</button>
           <button class="fbtn" data-e="retraso" onclick="filtroEstado('retraso')">Retrasadas</button>
@@ -382,6 +383,7 @@
         </div>
         <div class="tools">
           <input class="search" id="q-cotiz" placeholder="Buscar cotización..." oninput="renderCotiz()">
+          <select class="inp" id="f-area-cot" style="width:auto;min-width:150px;margin:0;display:none" onchange="renderCotiz()"><option value="">Todas las áreas</option></select>
           <select class="inp" id="f-contacto" style="width:auto;min-width:190px;margin:0" onchange="renderCotiz()"><option value="">Todos los contactos</option></select>
           <button class="fbtn on" data-c="todos" onclick="filtroCotiz('todos')">Todas</button>
           <button class="fbtn" data-c="pend" onclick="filtroCotiz('pend')">En gestión</button>
@@ -633,6 +635,16 @@ function esRetraso(t){return t.etapa<5&&t.riesgo==='retraso';}
 function esSeguim(t){return t.etapa<5&&t.riesgo==='seguimiento';}
 function renderEstado(){
   const q=(document.getElementById('q-estado').value||'').toLowerCase().trim();
+  // Filtro por área (acceso multi-área)
+  const selA=document.getElementById('f-area-estado');
+  if(selA){
+    const as=[...new Set(TRABAJOS.map(t=>t.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    const act=selA.value;
+    selA.innerHTML='<option value="">Todas las áreas</option>'+as.map(a=>`<option value="${a.replace(/"/g,'&quot;')}">${a}</option>`).join('');
+    if(as.indexOf(act)>=0)selA.value=act;
+    selA.style.display=as.length>1?'':'none';
+  }
+  const fa=selA?selA.value:'';
   // Franja de control
   const enEj=TRABAJOS.filter(t=>t.etapa===4).length;
   const ret=TRABAJOS.filter(esRetraso).length;
@@ -645,6 +657,7 @@ function renderEstado(){
     `<div class="rs-card amber" onclick="filtroEstado('novedad')"><div class="rs-n">${nov}</div><div class="rs-l">Con novedad</div></div>`+
     `<div class="rs-card verde" onclick="filtroEstado('finalizado')"><div class="rs-n">${TRABAJOS.filter(t=>t.etapa>=5).length}</div><div class="rs-l">Finalizadas</div></div>`;
   let lista=TRABAJOS.slice();
+  if(fa)lista=lista.filter(t=>(t.area||'')===fa);
   if(fEstado==='proceso')lista=lista.filter(t=>t.etapa===4);
   if(fEstado==='retraso')lista=lista.filter(esRetraso);
   if(fEstado==='novedad')lista=lista.filter(t=>t.etapa<5&&t.obstaculo);
@@ -697,11 +710,22 @@ function llenarContactoFiltro(){
   const cs=[...new Set(COTIZS.map(c=>c.contacto).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   sel.innerHTML='<option value="">Todos los contactos</option>'+cs.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
   if(cs.indexOf(actual)>=0)sel.value=actual;
+  // Filtro por área: solo visible si el acceso cubre más de un área
+  const selA=document.getElementById('f-area-cot');
+  if(selA){
+    const as=[...new Set(COTIZS.map(c=>c.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    const act=selA.value;
+    selA.innerHTML='<option value="">Todas las áreas</option>'+as.map(a=>`<option value="${a.replace(/"/g,'&quot;')}">${a}</option>`).join('');
+    if(as.indexOf(act)>=0)selA.value=act;
+    selA.style.display=as.length>1?'':'none';
+  }
 }
 function renderCotiz(){
   const q=(document.getElementById('q-cotiz').value||'').toLowerCase().trim();
   const fc=(document.getElementById('f-contacto')||{}).value||'';
+  const fa=(document.getElementById('f-area-cot')||{}).value||'';
   let lista=COTIZS.slice();
+  if(fa)lista=lista.filter(c=>(c.area||'')===fa);
   if(fCotiz==='pend')lista=lista.filter(c=>GESTION.indexOf(c.estado)>=0);
   if(fCotiz==='env') lista=lista.filter(c=>c.estado==='ENVIADA');
   if(fCotiz==='proc')lista=lista.filter(c=>PROCESO.indexOf(c.estado)>=0);

@@ -75,8 +75,9 @@
     <div class="grid">
       <div class="fld"><label>Empresa (cliente) — nombre real</label><input id="f-cliente" placeholder="Elige de la lista" list="empresas" autocomplete="off"><datalist id="empresas"></datalist>
         <div class="hint">Elige el nombre <b>exacto</b> como aparece en la hoja de cotizaciones. Cada razón social PepsiCo es una planta distinta, así que debe coincidir letra por letra.</div></div>
-      <div class="fld"><label>Área (opcional)</label><input id="f-area" placeholder="Ej. Servicio, Proceso… (vacío = toda la empresa)">
-        <div class="hint">Vacío: ve todas las áreas de la empresa. Con área: solo ve esa área.</div></div>
+      <div class="fld"><label>Área / alcance (opcional)</label><input id="f-area" placeholder="Ej. Proceso, o Mantenimiento, o vacío" list="areas-scope">
+        <datalist id="areas-scope"><option value="Mantenimiento"><option value="Servicio"><option value="Proceso"><option value="Empaque"><option value="Automatización"><option value="Ingeniería"></datalist>
+        <div class="hint"><b>Vacío</b>: ve toda la empresa (todas las áreas). · <b>Mantenimiento</b>: ve Proceso, Empaque, Servicio y Automatización (no Ingeniería). · <b>Un área</b> (ej. Proceso): solo esa área. · También puede escribir varias separadas por coma.</div></div>
       <div class="fld"><label>Nombre de la persona</label><input id="f-nombre" placeholder="ej. Fredy Hernández">
         <div class="hint">Se muestra en el portal al iniciar sesión: "Fredy Hernández · Proceso".</div></div>
       <div class="fld"><label>Usuario</label><input id="f-usuario" placeholder="ej. pepsico-servicio" autocapitalize="none"></div>
