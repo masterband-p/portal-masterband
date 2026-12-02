@@ -122,7 +122,16 @@
   .step.done .bar,.step.cur .bar{background:var(--rojo)}.step:first-child .bar{display:none}
   .obst{margin-top:16px;background:var(--amber-l);border:1px solid var(--amber-b);border-radius:9px;padding:11px 14px;font-size:12.5px;color:#7a5c00;display:flex;gap:8px;align-items:flex-start}.obst b{color:#5c4600}
 
-  .qcard{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:16px 20px;margin-bottom:11px;box-shadow:var(--shc);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;transition:box-shadow .12s}
+  .qcard{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:16px 20px;margin-bottom:11px;box-shadow:var(--shc);transition:box-shadow .12s}
+  .q-top-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .q-acc{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--b2)}
+  .q-btn{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--ink);text-decoration:none;font-family:inherit}
+  .q-btn.ne{background:#FFF1D6;color:#8a5a00;border-color:#e8c37a}
+  .q-btn.acta{background:var(--verde-l);color:#15733f;border-color:#9cd3b2}
+  .q-btn.firmar{background:var(--rojo);color:#fff;border-color:var(--rojo)}
+  .q-btn.off{background:var(--b2);color:var(--dim)}
+  .ne-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%;margin-top:6px}
+  .ne-inline input{border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:inherit;min-width:140px}
   .qcard:hover{box-shadow:0 6px 20px rgba(16,24,40,.07)}
   .q-main{flex:1;min-width:200px}.q-desc{font-size:14px;font-weight:700}.q-sub{font-size:12px;color:var(--mut);margin-top:3px}
   .q-right{text-align:right}
@@ -420,7 +429,7 @@
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
-let CLIENTE='', AREA='', NOMBRE='';
+let CLIENTE='', AREA='', NOMBRE='', LIDER=false;
 let TRABAJOS=[], COTIZS=[], EVENTOS=[], CONTACTOS=[];
 let fEstado='todos', fCotiz='todos', manoCargado=false, calRef=new Date();
 const AREAS_PEPSICO=['Servicio','Proceso','Empaque','Automatización','Ingeniería'];
@@ -451,13 +460,13 @@ async function entrar(){
   try{
     const res=await fetch(BACKEND+'?tabla=login_cliente&usuario='+encodeURIComponent(u)+'&clave='+encodeURIComponent(p)+'&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json(); if(!d.ok)throw new Error(d.error||'No se pudo ingresar');
-    CLIENTE=d.cliente; AREA=d.area||''; NOMBRE=d.nombre||'';
-    try{localStorage.setItem('mb_cliente',CLIENTE);localStorage.setItem('mb_area',AREA);localStorage.setItem('mb_nombre',NOMBRE);}catch(e){}
+    CLIENTE=d.cliente; AREA=d.area||''; NOMBRE=d.nombre||''; LIDER=(d.esLider===true);
+    try{localStorage.setItem('mb_cliente',CLIENTE);localStorage.setItem('mb_area',AREA);localStorage.setItem('mb_nombre',NOMBRE);localStorage.setItem('mb_lider',LIDER?'1':'');}catch(e){}
     iniciarApp();
   }catch(e){err.textContent=e.message;}
   btn.textContent='Ingresar';btn.disabled=false;
 }
-function salir(){try{localStorage.removeItem('mb_cliente');localStorage.removeItem('mb_area');localStorage.removeItem('mb_nombre');}catch(e){};location.reload();}
+function salir(){try{localStorage.removeItem('mb_cliente');localStorage.removeItem('mb_area');localStorage.removeItem('mb_nombre');localStorage.removeItem('mb_lider');}catch(e){};location.reload();}
 function iniciarApp(){
   document.getElementById('login').style.display='none';
   document.getElementById('app').style.display='block';
@@ -748,11 +757,40 @@ function renderCotiz(){
     const esOrden=c.fuente==='consecutivo';
     const ref=esOrden?('Cotización N° '+c.numeroCot):('Solicitada: '+(c.fecha||'—'));
     const extra=[];if(c.contacto)extra.push('contacto: '+c.contacto);if(c.visita)extra.push('visita: '+c.visita);if(c.recibio)extra.push('recibió: '+c.recibio);
-    return `<div class="qcard"><div class="q-main">
+    return `<div class="qcard"><div class="q-top-row"><div class="q-main">
         <div class="q-desc">${desc}</div>
         <div class="q-sub">${ref}${extra.length?(' · '+extra.join(' · ')):''}</div>
-      </div><div class="q-right">${der.join('')}</div></div>`;
+      </div><div class="q-right">${der.join('')}</div></div>${accionesLider(c)}</div>`;
   }).join('');
+}
+// Acciones solo para LÍDERES del área: registrar NE y ver/firmar/descargar acta
+function accionesLider(c){
+  if(!LIDER)return '';
+  const ctz=c.numeroCot||'';const btns=[];
+  if(c.estado==='PENDIENTE POR NE'){
+    btns.push(`<button class="q-btn ne" onclick="abrirNELider('${ctz}')">Registrar NE</button>`);
+  }
+  if(c.actaEstado==='firmada'){
+    if(c.actaUrl)btns.push(`<a class="q-btn acta" href="${c.actaUrl}" target="_blank" rel="noopener">⬇ Descargar acta</a>`);
+    else btns.push(`<span class="q-btn acta off">Acta firmada</span>`);
+  }else if(c.actaEstado==='pendiente'){
+    btns.push(`<a class="q-btn firmar" href="${c.firmarUrl}" target="_blank" rel="noopener">✍ Firmar acta</a>`);
+  }
+  if(!btns.length)return '';
+  return `<div class="q-acc">${btns.join('')}<div class="ne-inline" id="nei-${ctz}" style="display:none">
+      <input type="text" id="nev-${ctz}" placeholder="N° de NE">
+      <button class="q-btn ne" onclick="enviarNELider('${ctz}',this)">Confirmar y avisar</button>
+      <button class="q-btn off" onclick="document.getElementById('nei-${ctz}').style.display='none'">Cancelar</button>
+    </div></div>`;
+}
+function abrirNELider(ctz){const el=document.getElementById('nei-'+ctz);if(el){el.style.display='flex';const i=document.getElementById('nev-'+ctz);if(i)i.focus();}}
+function enviarNELider(ctz,btn){
+  const i=document.getElementById('nev-'+ctz);const ne=(i&&i.value||'').trim();
+  if(!ne){alert('Escriba el N° de NE');return;}
+  btn.disabled=true;btn.textContent='Enviando…';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'registrar_ne_cliente',ctz:ctz,ne:ne,por:(NOMBRE||CLIENTE)+(AREA?(' · '+AREA):'')})})
+    .then(r=>r.json()).then(d=>{if(d&&d.ok){alert('✓ NE registrada. Se notificó a los líderes y a Masterband.');cargarCotiz();cargarEstado();}else{alert('✕ '+((d&&d.error)||'Error'));btn.disabled=false;btn.textContent='Confirmar y avisar';}})
+    .catch(e=>{alert('✕ Error de conexión');btn.disabled=false;btn.textContent='Confirmar y avisar';});
 }
 
 /* SOLICITAR COTIZACIÓN */
@@ -895,8 +933,8 @@ function enviarSugerencia(){
 
 /* INICIO: sesión recordada */
 (function(){
-  let s=null,a='',nm='';try{s=localStorage.getItem('mb_cliente');a=localStorage.getItem('mb_area')||'';nm=localStorage.getItem('mb_nombre')||'';}catch(e){}
-  if(s){CLIENTE=s;AREA=a;NOMBRE=nm;iniciarApp();}else{document.getElementById('l-user').focus();}
+  let s=null,a='',nm='',ld='';try{s=localStorage.getItem('mb_cliente');a=localStorage.getItem('mb_area')||'';nm=localStorage.getItem('mb_nombre')||'';ld=localStorage.getItem('mb_lider')||'';}catch(e){}
+  if(s){CLIENTE=s;AREA=a;NOMBRE=nm;LIDER=(ld==='1');iniciarApp();}else{document.getElementById('l-user').focus();}
 })();
 </script>
 </body>

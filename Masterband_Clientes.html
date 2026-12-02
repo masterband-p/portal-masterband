@@ -83,6 +83,8 @@
       <div class="fld"><label>Usuario</label><input id="f-usuario" placeholder="ej. pepsico-servicio" autocapitalize="none"></div>
       <div class="fld"><label>Contraseña</label><input id="f-clave" placeholder="contraseña"></div>
       <div class="fld" style="grid-column:1/-1"><label>Correo (opcional)</label><input id="f-correo" placeholder="contacto@empresa.com"></div>
+      <div class="fld" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="f-lider" style="width:auto;margin:0"> Es líder del área</label>
+        <div class="hint">Los líderes pueden registrar la NE y firmar/descargar el acta desde el portal.</div></div>
     </div>
     <div style="display:flex;gap:10px;margin-top:16px">
       <button class="btn g" id="f-btn" onclick="guardar()">Guardar</button>
@@ -142,14 +144,14 @@ function render(){
   }).join('');
 }
 function nuevo(){editandoUsuario=null;document.getElementById('form-tit').textContent='Nuevo acceso';
-  ['f-cliente','f-area','f-nombre','f-usuario','f-clave','f-correo'].forEach(id=>document.getElementById(id).value='');
+  ['f-cliente','f-area','f-nombre','f-usuario','f-clave','f-correo'].forEach(id=>document.getElementById(id).value='');document.getElementById('f-lider').checked=false;
   document.getElementById('form').classList.add('on');document.getElementById('f-cliente').focus();}
 function editar(usuario){
   const c=CLIENTES.find(x=>x.usuario===usuario);if(!c)return;editandoUsuario=usuario;
   document.getElementById('form-tit').textContent='Editar acceso';
   document.getElementById('f-cliente').value=c.cliente;document.getElementById('f-area').value=c.area;
   document.getElementById('f-usuario').value=c.usuario;document.getElementById('f-clave').value=c.clave;
-  document.getElementById('f-correo').value=c.correo||'';document.getElementById('f-nombre').value=c.nombre||'';
+  document.getElementById('f-correo').value=c.correo||'';document.getElementById('f-nombre').value=c.nombre||'';document.getElementById('f-lider').checked=!!c.esLider;
   document.getElementById('form').classList.add('on');window.scrollTo({top:0,behavior:'smooth'});
 }
 function cerrarForm(){document.getElementById('form').classList.remove('on');editandoUsuario=null;}
@@ -161,6 +163,7 @@ function guardar(){
     clave:document.getElementById('f-clave').value.trim(),
     correo:document.getElementById('f-correo').value.trim(),
     nombre:document.getElementById('f-nombre').value.trim(),
+    esLider:document.getElementById('f-lider').checked?'1':'',
     usuarioOriginal:editandoUsuario||''};
   if(!payload.cliente){toast('Falta la empresa','err');return;}
   if(!payload.usuario){toast('Falta el usuario','err');return;}
