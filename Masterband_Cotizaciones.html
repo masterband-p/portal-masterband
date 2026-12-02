@@ -45,6 +45,12 @@
   .prog-row .fld{display:flex;flex-direction:column;gap:4px}.prog-row label{font-size:10.5px;font-weight:700;color:var(--dim)}
   .prog-row select,.prog-row input{border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;background:var(--surface);color:var(--ink)}
   .prog-row select{min-width:240px}.prog-row .sbtn.ok{padding:10px 16px}
+  .novbox{background:var(--surface);border:1px solid var(--azul);border-left:4px solid var(--azul);border-radius:14px;padding:16px 18px;margin:18px 0;box-shadow:var(--sh)}
+  .novbox h3{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--azul);margin-bottom:4px}
+  .nov-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+  .nov-row .fld{display:flex;flex-direction:column;gap:4px}.nov-row label{font-size:10.5px;font-weight:700;color:var(--dim)}
+  .nov-row select,.nov-row textarea{border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;background:var(--surface);color:var(--ink)}
+  .nov-row textarea{flex:1;min-width:230px;resize:vertical}
   .prev{display:none;margin-top:12px}.prev.on{display:block}
   .prevrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:#F7F8FA;border:1px solid var(--border);border-radius:9px;padding:10px 14px}
   .pill{font-size:12.5px;color:var(--dim)}.pill b{color:var(--ink);font-size:15px}
@@ -65,6 +71,22 @@
   .b-apr{background:var(--azul-l);color:#2451a6}.b-oc{background:#e8eefb;color:#2451a6}.b-proc{background:var(--azul-l);color:#2451a6}.b-fin{background:var(--verde-l);color:#15733f}
   .b-ne{background:#FFF1D6;color:#8a5a00}.b-ent{background:var(--verde-l);color:#15733f}.b-fac{background:#efeafc;color:#6b46c1}
   .qr-ro{display:flex;gap:14px;flex-wrap:wrap;padding:9px 2px 2px;font-size:12px;color:var(--dim)}.qr-ro b{color:var(--ink)}
+  .qr-ent,.qr-ne{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:9px;padding-top:9px;border-top:1px dashed var(--border)}
+  .qr-ent label,.qr-ne label{font-size:10.5px;font-weight:700;color:var(--dim)}
+  .qr-ent input,.qr-ne input{border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;font-family:inherit}
+  .qr-ne{border-top-color:var(--amber)}
+  .qr-entv{font-size:11px;color:var(--mut)}
+  .kpibox{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;margin:18px 0;box-shadow:var(--sh)}
+  .kpibox h3{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--ink);margin-bottom:12px}
+  .kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+  .kcard{border:1px solid var(--border);border-radius:11px;padding:11px 13px}
+  .kcard .kn{font-size:23px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .kcard .kl{font-size:10.5px;color:var(--dim);margin-top:5px;text-transform:uppercase;letter-spacing:.03em}
+  .kcard.azul .kn{color:#2451a6}.kcard.amber .kn{color:#b7791f}.kcard.verde .kn{color:#15733f}.kcard.rojo .kn{color:var(--rojo)}
+  .kpi-tabla table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .kpi-tabla th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--dim);padding:7px 10px;border-bottom:2px solid var(--border)}
+  .kpi-tabla td{padding:7px 10px;border-bottom:1px solid var(--border)}.kpi-tabla td.r{text-align:right;font-variant-numeric:tabular-nums}
+  .kpi-tabla tr:last-child td{font-weight:800;border-top:2px solid var(--border)}
   .qr-ctrl{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:13px;padding-top:13px;border-top:1px solid var(--b2)}
   .fld{display:flex;flex-direction:column;gap:4px}
   .fld label{font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
@@ -88,6 +110,12 @@
   <div class="title">Cotizaciones de compras</div>
   <div class="subtitle">Sube el listado semanal de compras y gestiona cada cotización: alcance, fecha estimada y envío.</div>
 
+  <div class="kpibox" id="kpibox" style="display:none">
+    <h3>Indicadores de cotizaciones</h3>
+    <div class="kpi-strip" id="kpi-strip"></div>
+    <div class="kpi-tabla" id="kpi-tabla"></div>
+  </div>
+
   <div class="sugbox" id="sugbox" style="display:none">
     <h3>Fechas sugeridas por el cliente <span class="sug-count" id="sug-count"></span></h3>
     <div class="hint" style="margin:2px 0 12px">El cliente propuso estas fechas de ejecución/entrega en planta. Confírmalas (ajustando la fecha si hace falta) o recházalas; al confirmar se crea la jornada en la Programación y se avisa al cliente.</div>
@@ -105,6 +133,20 @@
       <button class="sbtn ok" id="prog-btn" onclick="enviarProgramacion()">Programar y avisar al cliente</button>
     </div>
     <div id="prog-msg" style="font-size:12.5px;margin-top:10px;color:var(--dim)"></div>
+  </div>
+
+  <div class="novbox">
+    <h3>Publicar novedad al cliente</h3>
+    <div class="hint" style="margin:2px 0 12px">Escribe una novedad sobre el avance de un trabajo (una demora, un acuerdo, un aviso). Aparece en la pestaña "Estado de órdenes" del cliente y le llega notificación a su portal. No se toma de las observaciones de la hoja.</div>
+    <div class="nov-row">
+      <div class="fld" style="flex:1;min-width:230px"><label>Trabajo con OC</label>
+        <select id="nov-ot"><option value="">Seleccione un trabajo…</option></select></div>
+    </div>
+    <div class="nov-row" style="margin-top:10px">
+      <textarea id="nov-texto" rows="2" placeholder="Ej. El material llegó incompleto, reprogramamos el montaje para la próxima semana."></textarea>
+      <button class="sbtn ok" id="nov-btn" onclick="enviarNovedad()">Publicar y notificar</button>
+    </div>
+    <div id="nov-msg" style="font-size:12.5px;margin-top:10px;color:var(--dim)"></div>
   </div>
 
   <div class="upbox">
@@ -262,20 +304,52 @@ function badge(estado){const m={'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-a
 const PROCESO=['OC RECIBIDA','EN PROCESO','FINALIZADO'];
 const ENTREG=['ENTREGADO','FACTURADO'];
 // Fila de sólo lectura para cotizaciones/órdenes que ya están en la hoja Consecutivo
+function isoDe(f){ // dd/mm/yyyy -> yyyy-mm-dd para el input date
+  const m=String(f||'').match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  return m?(m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2)):'';
+}
 function filaReadOnly(c){
+  const ctz=c.numeroCot||'';
   const datos=[];
   if(c.noOC)datos.push('OC <b>'+c.noOC+'</b>');
   if(c.fecha)datos.push('inicio <b>'+c.fecha+'</b>');
   if(c.fechaEstimada)datos.push('fin <b>'+c.fechaEstimada+'</b>');
+  if(c.acta)datos.push('<span style="color:#15733f;font-weight:700">✓ acta de entrega</span>');
   if(c.estado==='PENDIENTE POR NE')datos.push('<span style="color:#8a5a00">acta firmada · falta NE</span>');
   if(c.ne)datos.push('NE <b>'+c.ne+'</b>');
-  return `<div class="qrow">
+  // Fecha de entrega (de la cotización) — editable por el ingeniero
+  const entCtrl=`<div class="qr-ent"><label>Fecha de entrega (cotización)</label>
+      <input type="date" class="ent-f" value="${isoDe(c.fechaEntrega)}">
+      <button class="sbtn ok" onclick="guardarEntrega('${ctz}',this)">Guardar</button>
+      ${c.fechaEntrega?('<span class="qr-entv">actual: '+c.fechaEntrega+'</span>'):''}</div>`;
+  // Registrar NE si está pendiente por NE
+  const neCtrl=(c.estado==='PENDIENTE POR NE')?`<div class="qr-ne"><label>Registrar N° de entrada (NE)</label>
+      <input type="text" class="ne-v" placeholder="N° NE" value="">
+      <button class="sbtn ok" onclick="registrarNE('${ctz}',this)">Registrar NE</button></div>`:'';
+  return `<div class="qrow" data-ctz="${ctz}">
     <div class="qr-top">
-      <div><div class="qr-desc">${c.colillaCot||c.colilla||'—'}</div><div class="qr-sub">${c.cliente||''}${c.area?(' · '+c.area):''} · Cotización N° ${c.numeroCot||'—'} · seguimiento desde órdenes</div></div>
+      <div><div class="qr-desc">${c.colillaCot||c.colilla||'—'}</div><div class="qr-sub">${c.cliente||''}${c.area?(' · '+c.area):''}${c.contacto?(' · '+c.contacto):''} · Cotización N° ${ctz||'—'}</div></div>
       ${badge(c.estado)}
     </div>
     <div class="qr-ro">${datos.length?datos.join(' &nbsp;·&nbsp; '):'En seguimiento'}</div>
+    ${entCtrl}${neCtrl}
   </div>`;
+}
+function guardarEntrega(ctz,btn){
+  const row=btn.closest('.qrow');const f=row.querySelector('.ent-f').value;
+  if(!f){toast('Elige la fecha de entrega','err');return;}
+  btn.disabled=true;
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'fecha_entrega',ctz:ctz,fecha:f,por:ROL})})
+    .then(r=>r.json()).then(d=>{if(d&&d.ok){toast('✓ Fecha de entrega guardada','ok');cargar();}else{toast('✕ '+((d&&d.error)||'Error'),'err');btn.disabled=false;}})
+    .catch(e=>{toast('✕ Error de conexión','err');btn.disabled=false;});
+}
+function registrarNE(ctz,btn){
+  const row=btn.closest('.qrow');const ne=row.querySelector('.ne-v').value.trim();
+  if(!ne){toast('Escribe el N° de NE','err');return;}
+  btn.disabled=true;
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'registrarNE',ctz:ctz,ne:ne})})
+    .then(r=>r.json()).then(d=>{if(d&&d.ok){toast('✓ NE registrada','ok');cargar();}else{toast('✕ '+((d&&d.error)||'Error'),'err');btn.disabled=false;}})
+    .catch(e=>{toast('✕ Error de conexión','err');btn.disabled=false;});
 }
 function render(){
   const q=(document.getElementById('q').value||'').toLowerCase().trim();
@@ -286,11 +360,11 @@ function render(){
   if(filtro==='proc')lista=lista.filter(c=>PROCESO.indexOf(c.estado)>=0);
   if(filtro==='ne')lista=lista.filter(c=>c.estado==='PENDIENTE POR NE');
   if(filtro==='ent')lista=lista.filter(c=>ENTREG.indexOf(c.estado)>=0);
-  if(q)lista=lista.filter(c=>(c.cliente+' '+c.colilla+' '+c.colillaCot+' '+c.numeroCot+' '+(c.noOC||'')).toLowerCase().includes(q));
+  if(q)lista=lista.filter(c=>(c.cliente+' '+c.colilla+' '+c.colillaCot+' '+c.numeroCot+' '+(c.noOC||'')+' '+(c.contacto||'')).toLowerCase().includes(q));
   document.getElementById('count').innerHTML='<b>'+COTIZS.length+'</b> en total';
   const dlc=document.getElementById('dl-clientes');if(dlc){const cl=[...new Set(COTIZS.map(c=>c.cliente).filter(Boolean))];dlc.innerHTML=cl.map(c=>'<option value="'+c+'">').join('');}
   const cont=document.getElementById('list');
-  llenarProgOT();
+  llenarProgOT();llenarNovOT();
   if(!lista.length){cont.innerHTML='<div class="empty">'+(COTIZS.length?'Sin resultados':'Aún no hay cotizaciones. Sube el Excel de compras.')+'</div>';return;}
   cont.innerHTML=lista.map(c=>{
     if(c.editable===false)return filaReadOnly(c);
@@ -360,7 +434,34 @@ drop.addEventListener('drop',e=>{if(e.dataTransfer.files&&e.dataTransfer.files[0
 /* ---------- Embed ---------- */
 (function(){var p=new URLSearchParams(location.search);
   if(p.get('embed')==='1'){var st=document.createElement('style');st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';document.head.appendChild(st);}
-  window.addEventListener('load',function(){cargar();cargarContactos();cargarSugerencias();});})();
+  window.addEventListener('load',function(){cargar();cargarContactos();cargarSugerencias();cargarKpisInternos();});})();
+
+/* ---------- KPIs internos (todas las áreas) ---------- */
+async function cargarKpisInternos(){
+  const box=document.getElementById('kpibox');if(!box)return;
+  try{
+    const res=await fetch(BACKEND+'?tabla=kpis&cliente=admin&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    if(!d||!d.ok||!d.total||!d.total.enviadas){box.style.display='none';return;}
+    box.style.display='';
+    const t=d.total;const cumpl=(t.pctCumplimiento==null)?'—':(t.pctCumplimiento+'%');
+    const kc=(n,l,cls)=>`<div class="kcard ${cls||''}"><div class="kn">${n}</div><div class="kl">${l}</div></div>`;
+    document.getElementById('kpi-strip').innerHTML=
+      kc(t.pctOC+'%','Conversión a OC','azul')+
+      kc(t.conOC+'/'+t.enviadas,'OC de enviadas','')+
+      kc(t.pendientesNE,'Pendientes por NE',t.pendientesNE>0?'amber':'verde')+
+      kc(t.neReg,'NE registradas','verde')+
+      kc(cumpl,'Entregas a tiempo',(t.pctCumplimiento!=null&&t.pctCumplimiento<80)?'amber':'verde')+
+      kc(t.enEjecucion,'En ejecución','azul')+
+      kc(t.facturadas,'Facturadas','verde');
+    const rows=(d.areas||[]).map(a=>`<tr><td>${a.area}</td><td class="r">${a.enviadas}</td><td class="r">${a.conOC} (${a.pctOC}%)</td><td class="r">${a.enEjecucion}</td><td class="r">${a.entregadas}</td><td class="r">${a.pendientesNE}</td><td class="r">${a.neReg}</td><td class="r">${a.pctCumplimiento==null?'—':(a.pctCumplimiento+'%')}</td></tr>`).join('');
+    document.getElementById('kpi-tabla').innerHTML=`<table>
+      <tr><th>Área</th><th class="r">Enviadas</th><th class="r">Con OC</th><th class="r">En ejec.</th><th class="r">Entregadas</th><th class="r">Pend. NE</th><th class="r">NE reg.</th><th class="r">Cumpl.</th></tr>
+      ${rows}
+      <tr><td>TOTAL</td><td class="r">${t.enviadas}</td><td class="r">${t.conOC} (${t.pctOC}%)</td><td class="r">${t.enEjecucion}</td><td class="r">${t.entregadas}</td><td class="r">${t.pendientesNE}</td><td class="r">${t.neReg}</td><td class="r">${cumpl}</td></tr>
+    </table>`;
+  }catch(e){box.style.display='none';}
+}
 
 /* ---------- Sugerencias de fecha del cliente ---------- */
 let SUGS=[];
@@ -399,6 +500,30 @@ function renderSugerencias(){
       </div>`:''}
     </div>`;
   }).join('');
+}
+/* ---------- Publicar novedad al cliente ---------- */
+function llenarNovOT(){
+  const sel=document.getElementById('nov-ot');if(!sel)return;
+  const conOC=(COTIZS||[]).filter(c=>c.fuente==='consecutivo'&&c.noOC&&c.etapa>=3&&c.etapa<=5);
+  const actual=sel.value;
+  sel.innerHTML='<option value="">Seleccione un trabajo…</option>'+
+    conOC.map(c=>`<option value="${c.numeroCot}">${c.cliente||''}${c.area?(' · '+c.area):''} · OC ${c.noOC} · ${(c.colillaCot||c.colilla||'Trabajo').replace(/"/g,'')}</option>`).join('');
+  if(conOC.some(c=>String(c.numeroCot)===actual))sel.value=actual;
+  const btn=document.getElementById('nov-btn');if(btn)btn.disabled=!conOC.length;
+}
+function enviarNovedad(){
+  const ctz=document.getElementById('nov-ot').value;
+  const texto=document.getElementById('nov-texto').value.trim();
+  const msg=document.getElementById('nov-msg'),btn=document.getElementById('nov-btn');
+  if(!ctz){msg.style.color='var(--rojo)';msg.textContent='Elija el trabajo.';return;}
+  if(!texto){msg.style.color='var(--rojo)';msg.textContent='Escriba la novedad.';return;}
+  btn.disabled=true;msg.style.color='var(--dim)';msg.textContent='Publicando…';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_novedad',ctz:ctz,texto:texto,por:ROL})})
+    .then(r=>r.json()).then(d=>{
+      if(d&&d.ok){msg.style.color='var(--verde)';msg.textContent='✓ Novedad publicada y cliente notificado.';document.getElementById('nov-texto').value='';document.getElementById('nov-ot').value='';}
+      else{msg.style.color='var(--rojo)';msg.textContent=(d&&d.error)||'No se pudo publicar.';}
+      btn.disabled=false;
+    }).catch(e=>{msg.style.color='var(--rojo)';msg.textContent='Error de conexión.';btn.disabled=false;});
 }
 /* ---------- Programar ejecución para el cliente ---------- */
 function llenarProgOT(){

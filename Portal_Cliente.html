@@ -96,6 +96,7 @@
   .ocard.r-retraso{border-left-color:var(--rojo)}.ocard.r-seguimiento{border-left-color:var(--amber)}.ocard.r-ok{border-left-color:var(--verde)}
   .rbadge{font-size:11px;font-weight:800;border-radius:999px;padding:4px 11px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
   .rbadge.retraso{background:var(--rojo-l);color:var(--rojo-d)}.rbadge.seguimiento{background:var(--amber-l);color:#7a5c00}
+  .rbadge.acta{background:var(--verde-l);color:#15733f}.rbadge.sinacta{background:var(--b2);color:var(--dim)}.rbadge.ne{background:#e8eefb;color:#2451a6}
   .oc-dias{font-size:11.5px;color:var(--mut)}.oc-dias.vence{color:var(--rojo-d);font-weight:700}
   /* Franja resumen de control */
   .risk-strip{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
@@ -176,6 +177,14 @@
   .notif-empty{padding:22px 15px;text-align:center;color:var(--mut);font-size:12.5px}
   .cal-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--dim);margin-top:14px}
   .cal-leg .li{display:flex;align-items:center;gap:6px}.cal-leg .d{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .kpi2-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .kpi2{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--sh)}
+  .k2n{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .k2l{font-size:11.5px;color:var(--dim);margin-top:6px;text-transform:uppercase;letter-spacing:.03em}
+  .kpi2.azul .k2n{color:#2451a6}.kpi2.amber .k2n{color:var(--amber)}.kpi2.verde .k2n{color:#15733f}
+  .kpi2-areas{grid-column:1/-1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;margin-top:2px}
+  .k2a-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:6px}
+  .k2a-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--b2)}.k2a-row:last-child{border-bottom:none}.k2a-row span:first-child{font-weight:700}
   .agenda-wrap{margin-top:20px;border-top:1px solid var(--border);padding-top:16px}
   .agenda-tit{font-weight:800;font-size:14px;margin-bottom:10px}
   .ag-item{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--b2)}
@@ -282,7 +291,9 @@
         <div class="h1">Bienvenido</div>
         <div class="psub" id="ini-sub">Resumen de sus trabajos con Masterband.</div>
         <div class="kpis" id="ini-kpis"></div>
-        <div class="sec-h">Próximas entregas</div>
+        <div class="sec-h" style="margin-top:22px">Indicadores de su área</div>
+        <div id="ini-kpi2" class="kpi2-wrap"><div class="loading">Cargando indicadores…</div></div>
+        <div class="sec-h" style="margin-top:22px">Próximas entregas</div>
         <div id="ini-entregas"></div>
         <div class="sec-h" style="margin-top:22px">Órdenes con novedad</div>
         <div id="ini-novedad"></div>
@@ -371,6 +382,7 @@
         </div>
         <div class="tools">
           <input class="search" id="q-cotiz" placeholder="Buscar cotización..." oninput="renderCotiz()">
+          <select class="inp" id="f-contacto" style="width:auto;min-width:190px;margin:0" onchange="renderCotiz()"><option value="">Todos los contactos</option></select>
           <button class="fbtn on" data-c="todos" onclick="filtroCotiz('todos')">Todas</button>
           <button class="fbtn" data-c="pend" onclick="filtroCotiz('pend')">En gestión</button>
           <button class="fbtn" data-c="env" onclick="filtroCotiz('env')">Enviadas</button>
@@ -406,7 +418,7 @@
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
-let CLIENTE='', AREA='';
+let CLIENTE='', AREA='', NOMBRE='';
 let TRABAJOS=[], COTIZS=[], EVENTOS=[], CONTACTOS=[];
 let fEstado='todos', fCotiz='todos', manoCargado=false, calRef=new Date();
 const AREAS_PEPSICO=['Servicio','Proceso','Empaque','Automatización','Ingeniería'];
@@ -437,20 +449,20 @@ async function entrar(){
   try{
     const res=await fetch(BACKEND+'?tabla=login_cliente&usuario='+encodeURIComponent(u)+'&clave='+encodeURIComponent(p)+'&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json(); if(!d.ok)throw new Error(d.error||'No se pudo ingresar');
-    CLIENTE=d.cliente; AREA=d.area||'';
-    try{localStorage.setItem('mb_cliente',CLIENTE);localStorage.setItem('mb_area',AREA);}catch(e){}
+    CLIENTE=d.cliente; AREA=d.area||''; NOMBRE=d.nombre||'';
+    try{localStorage.setItem('mb_cliente',CLIENTE);localStorage.setItem('mb_area',AREA);localStorage.setItem('mb_nombre',NOMBRE);}catch(e){}
     iniciarApp();
   }catch(e){err.textContent=e.message;}
   btn.textContent='Ingresar';btn.disabled=false;
 }
-function salir(){try{localStorage.removeItem('mb_cliente');localStorage.removeItem('mb_area');}catch(e){};location.reload();}
+function salir(){try{localStorage.removeItem('mb_cliente');localStorage.removeItem('mb_area');localStorage.removeItem('mb_nombre');}catch(e){};location.reload();}
 function iniciarApp(){
   document.getElementById('login').style.display='none';
   document.getElementById('app').style.display='block';
-  document.getElementById('cli-nombre').textContent=CLIENTE;
-  document.getElementById('cli-area').textContent=AREA?('Área '+AREA):'Acceso general';
+  document.getElementById('cli-nombre').textContent=NOMBRE||CLIENTE;
+  document.getElementById('cli-area').textContent=(NOMBRE?(CLIENTE+' · '):'')+(AREA?('Área '+AREA):'Acceso general');
   pintarIconos();
-  cargarEstado(); cargarCotiz(); cargarCalendario(); cargarContactos(); cargarNotifs(); cargarPresupuesto();
+  cargarEstado(); cargarCotiz(); cargarCalendario(); cargarContactos(); cargarNotifs(); cargarPresupuesto(); cargarKpis();
   if(!window._notifTimer)window._notifTimer=setInterval(cargarNotifs,60000);
 }
 
@@ -496,6 +508,31 @@ function irTab(t){
   if(t==='mano'&&!manoCargado){document.getElementById('mano-frame').src='Masterband_CotizadorServicio.html?embed=1';manoCargado=true;}
   if(t==='calendario')renderCalendario();
   if(t==='presupuesto')cargarPresupuesto();
+}
+/* KPIs del área (cliente) */
+async function cargarKpis(){
+  const cont=document.getElementById('ini-kpi2');if(!cont)return;
+  try{
+    const res=await fetch(BACKEND+'?tabla=kpis&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    const t=(d&&d.ok&&d.total)?d.total:null;
+    if(!t||!t.enviadas){cont.innerHTML='<div class="empty">Aún no hay datos para indicadores.</div>';return;}
+    const cumpl=(t.pctCumplimiento==null)?'—':(t.pctCumplimiento+'%');
+    const card=(n,l,cls)=>`<div class="kpi2 ${cls||''}"><div class="k2n">${n}</div><div class="k2l">${l}</div></div>`;
+    let html=
+      card(t.pctOC+'%','Cotizaciones con OC','azul')+
+      card(t.conOC+'/'+t.enviadas,'OC de enviadas','')+
+      card(t.pendientesNE,'Pendientes por NE',t.pendientesNE>0?'amber':'verde')+
+      card(cumpl,'Entregas a tiempo',t.pctCumplimiento!=null&&t.pctCumplimiento<80?'amber':'verde')+
+      card(t.enEjecucion,'En ejecución','azul')+
+      card(t.facturadas,'Facturadas','verde');
+    // Desglose por área si hay más de una
+    if(d.areas&&d.areas.length>1){
+      html+='<div class="kpi2-areas"><div class="k2a-h">Por área</div>'+d.areas.map(a=>
+        `<div class="k2a-row"><span>${a.area}</span><span>${a.pctOC}% con OC · ${a.pendientesNE} NE pend. · ${a.conOC}/${a.enviadas}</span></div>`).join('')+'</div>';
+    }
+    cont.innerHTML=html;
+  }catch(e){cont.innerHTML='<div class="empty">No se pudieron cargar los indicadores.</div>';}
 }
 /* PRESUPUESTO POR ÁREA (órdenes abiertas) */
 let PRESU=[];
@@ -573,19 +610,23 @@ function tarjetaOrden(t){
   const PASOS=['Orden recibida','En ejecución','Finalizado','Entregado'];
   const steps=PASOS.map((lab,i)=>{const n=i+1;const cls=n<t.paso?'done':(n===t.paso?'cur':'');return `<div class="step ${cls}"><div class="bar"></div><div class="dot">${n<t.paso?'✓':n}</div><div class="lab">${lab}</div></div>`;}).join('');
   const fechas=[];if(t.fechaIni)fechas.push('Inicio: <b>'+t.fechaIni+'</b>');if(t.fechaFin)fechas.push('Finalización: <b>'+t.fechaFin+'</b>');
-  if(t.fechaProg)fechas.push('Fecha comprometida: <b>'+t.fechaProg+'</b>'+(t.progVencida?' <span style="color:var(--rojo-d);font-weight:700">(vencida)</span>':''));
+  if(t.fechaEntrega)fechas.push('Fecha de entrega: <b>'+t.fechaEntrega+'</b>'+(t.compVencida?' <span style="color:var(--rojo-d);font-weight:700">(vencida)</span>':''));
+  else if(t.fechaProg)fechas.push('Programada: <b>'+t.fechaProg+'</b>'+(t.compVencida?' <span style="color:var(--rojo-d);font-weight:700">(vencida)</span>':''));
+  if(t.contacto)fechas.push('Contacto: <b>'+t.contacto+'</b>');
   const obst=t.obstaculo?`<div class="obst">⚠ <div><b>Novedad de Masterband:</b> ${t.obstaculo}${t.novFecha?(' <span style="color:var(--mut);font-weight:400">· '+t.novFecha+'</span>'):''}</div></div>`:'';
   // Semáforo de riesgo
   const rcls=t.etapa>=5?'r-ok':('r-'+(t.riesgo||'ok'));
   let rbadge='';
   if(t.etapa<5&&t.riesgo==='retraso')rbadge='<span class="rbadge retraso">⚠ Retrasado</span>';
   else if(t.etapa<5&&t.riesgo==='seguimiento')rbadge='<span class="rbadge seguimiento">● En seguimiento</span>';
+  const acta=t.acta?'<span class="rbadge acta">✓ Acta de entrega</span>':(t.etapa>=5?'<span class="rbadge sinacta">Acta pendiente</span>':'');
+  const neb=t.ne?('<span class="rbadge ne">NE '+t.ne+'</span>'):'';
   const dias=(t.etapa===4&&t.diasEjecucion!=null)?`<div class="oc-dias ${t.diasEjecucion>20?'vence':''}">${t.diasEjecucion} día${t.diasEjecucion===1?'':'s'} en ejecución</div>`:'';
   return `<div class="ocard ${rcls}"><div class="oc-top"><div>
       <div class="oc-desc">${t.colilla||'Trabajo'}</div>
       <div class="oc-meta">${t.area?(t.area+' · '):''}${t.noOC?('OC <b>'+t.noOC+'</b> · '):''}Cotización <b>${t.ctz}</b>${fechas.length?' · '+fechas.join(' · '):''}</div>
       ${dias}
-    </div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${rbadge}<span class="estado-pill e${t.etapa}">${t.etapaTxt}</span></div></div>
+    </div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${rbadge}${acta}${neb}<span class="estado-pill e${t.etapa}">${t.etapaTxt}</span></div></div>
     <div class="steps">${steps}</div>${obst}</div>`;
 }
 function esRetraso(t){return t.etapa<5&&t.riesgo==='retraso';}
@@ -642,7 +683,7 @@ async function cargarCotiz(){
     const res=await fetch(BACKEND+'?tabla=cotizaciones_pipeline&incluir=1&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json();
     COTIZS=(d&&d.ok&&Array.isArray(d.cotizaciones))?d.cotizaciones:[];
-    renderCotiz(); renderInicio();
+    llenarContactoFiltro(); renderCotiz(); renderInicio();
   }catch(e){document.getElementById('cotiz-list').innerHTML='<div class="empty">No se pudieron cargar las cotizaciones.</div>';}
 }
 function filtroCotiz(f){fCotiz=f;document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===f));renderCotiz();}
@@ -650,31 +691,42 @@ function badgeCotiz(e){const m={'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-a
 const GESTION=['EN REVISIÓN','EN ALCANCE','FUERA DE ALCANCE','APROBADA'];
 const PROCESO=['OC RECIBIDA','EN PROCESO','FINALIZADO'];
 const ENTREG=['ENTREGADO','FACTURADO'];
+function llenarContactoFiltro(){
+  const sel=document.getElementById('f-contacto');if(!sel)return;
+  const actual=sel.value;
+  const cs=[...new Set(COTIZS.map(c=>c.contacto).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  sel.innerHTML='<option value="">Todos los contactos</option>'+cs.map(c=>`<option value="${c.replace(/"/g,'&quot;')}">${c}</option>`).join('');
+  if(cs.indexOf(actual)>=0)sel.value=actual;
+}
 function renderCotiz(){
   const q=(document.getElementById('q-cotiz').value||'').toLowerCase().trim();
+  const fc=(document.getElementById('f-contacto')||{}).value||'';
   let lista=COTIZS.slice();
   if(fCotiz==='pend')lista=lista.filter(c=>GESTION.indexOf(c.estado)>=0);
   if(fCotiz==='env') lista=lista.filter(c=>c.estado==='ENVIADA');
   if(fCotiz==='proc')lista=lista.filter(c=>PROCESO.indexOf(c.estado)>=0);
   if(fCotiz==='ne')  lista=lista.filter(c=>c.estado==='PENDIENTE POR NE');
   if(fCotiz==='ent') lista=lista.filter(c=>ENTREG.indexOf(c.estado)>=0);
-  if(q)lista=lista.filter(c=>(c.colilla+' '+c.colillaCot+' '+c.numeroCot+' '+(c.noOC||'')).toLowerCase().includes(q));
+  if(fc)lista=lista.filter(c=>(c.contacto||'')===fc);
+  if(q)lista=lista.filter(c=>(c.colilla+' '+c.colillaCot+' '+c.numeroCot+' '+(c.noOC||'')+' '+(c.contacto||'')).toLowerCase().includes(q));
   const cont=document.getElementById('cotiz-list');
   if(!lista.length){cont.innerHTML='<div class="empty">'+(COTIZS.length?'No hay cotizaciones para este filtro.':'Aún no hay cotizaciones registradas.')+'</div>';return;}
   cont.innerHTML=lista.map(c=>{
     const der=[];der.push(badgeCotiz(c.estado));
-    if(c.estado==='EN ALCANCE'&&c.fechaEstimada)der.push('<div class="q-fecha">Entrega estimada: <b>'+c.fechaEstimada+'</b></div>');
-    if(c.estado==='ENVIADA'){if(c.numeroCot)der.push('<div class="q-num">Cotización N° '+c.numeroCot+'</div>');if(c.fechaEstimada)der.push('<div class="q-fecha">Estimada: '+c.fechaEstimada+'</div>');}
+    if(c.fechaEntrega)der.push('<div class="q-fecha">Entrega: <b>'+c.fechaEntrega+'</b></div>');
+    else if(c.estado==='EN ALCANCE'&&c.fechaEstimada)der.push('<div class="q-fecha">Entrega estimada: <b>'+c.fechaEstimada+'</b></div>');
+    if(c.estado==='ENVIADA'&&c.numeroCot)der.push('<div class="q-num">Cotización N° '+c.numeroCot+'</div>');
     if(c.noOC)der.push('<div class="q-num">OC '+c.noOC+'</div>');
     if(c.estado==='PENDIENTE POR NE')der.push('<div class="q-fecha" style="color:#8a5a00">Acta firmada · falta NE</div>');
+    if(c.acta)der.push('<div class="q-num" style="color:#15733f">✓ Acta de entrega</div>');
     if(c.ne)der.push('<div class="q-num">NE '+c.ne+'</div>');
     const desc=(c.colillaCot||c.colilla||'Cotización');
     const esOrden=c.fuente==='consecutivo';
     const ref=esOrden?('Cotización N° '+c.numeroCot):('Solicitada: '+(c.fecha||'—'));
-    const extra=[];if(c.visita)extra.push('visita: '+c.visita);if(c.recibio)extra.push('recibió: '+c.recibio);
+    const extra=[];if(c.contacto)extra.push('contacto: '+c.contacto);if(c.visita)extra.push('visita: '+c.visita);if(c.recibio)extra.push('recibió: '+c.recibio);
     return `<div class="qcard"><div class="q-main">
         <div class="q-desc">${desc}</div>
-        <div class="q-sub">${ref}${c.origen?(' · '+(esOrden?c.origen:('por '+c.origen))):''}${extra.length?(' · '+extra.join(' · ')):''}</div>
+        <div class="q-sub">${ref}${extra.length?(' · '+extra.join(' · ')):''}</div>
       </div><div class="q-right">${der.join('')}</div></div>`;
   }).join('');
 }
@@ -819,8 +871,8 @@ function enviarSugerencia(){
 
 /* INICIO: sesión recordada */
 (function(){
-  let s=null,a='';try{s=localStorage.getItem('mb_cliente');a=localStorage.getItem('mb_area')||'';}catch(e){}
-  if(s){CLIENTE=s;AREA=a;iniciarApp();}else{document.getElementById('l-user').focus();}
+  let s=null,a='',nm='';try{s=localStorage.getItem('mb_cliente');a=localStorage.getItem('mb_area')||'';nm=localStorage.getItem('mb_nombre')||'';}catch(e){}
+  if(s){CLIENTE=s;AREA=a;NOMBRE=nm;iniciarApp();}else{document.getElementById('l-user').focus();}
 })();
 </script>
 </body>

@@ -57,6 +57,19 @@
     <button class="btn p" onclick="nuevo()">➕ Nuevo acceso</button>
   </div>
 
+  <div class="card" id="ne-card" style="margin-top:16px;border-left:4px solid #b7791f">
+    <div style="font-weight:800;font-size:15px;margin-bottom:4px">Reporte de NE pendientes al cliente</div>
+    <div class="hint" style="margin-bottom:12px">Envía al cliente el listado de trabajos ejecutados y con acta firmada que están pendientes por Nota de Entrada (NE). También se envía automáticamente cada semana a cada área con pendientes.</div>
+    <div class="grid">
+      <div class="fld"><label>Empresa (cliente)</label><input id="ne-cliente" placeholder="Nombre real del cliente" list="empresas" autocomplete="off"></div>
+      <div class="fld"><label>Área (opcional)</label><input id="ne-area" placeholder="Ej. Proceso (vacío = todas)"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap">
+      <button class="btn g" id="ne-btn" onclick="enviarReporteNE()">📧 Enviar reporte al cliente</button>
+      <span id="ne-msg" style="font-size:12.5px;color:var(--mut)"></span>
+    </div>
+  </div>
+
   <div class="card form" id="form" style="margin-top:16px">
     <div style="font-weight:800;font-size:15px;margin-bottom:14px" id="form-tit">Nuevo acceso</div>
     <div class="grid">
@@ -64,6 +77,8 @@
         <div class="hint">Elige el nombre <b>exacto</b> como aparece en la hoja de cotizaciones. Cada razón social PepsiCo es una planta distinta, así que debe coincidir letra por letra.</div></div>
       <div class="fld"><label>Área (opcional)</label><input id="f-area" placeholder="Ej. Servicio, Proceso… (vacío = toda la empresa)">
         <div class="hint">Vacío: ve todas las áreas de la empresa. Con área: solo ve esa área.</div></div>
+      <div class="fld"><label>Nombre de la persona</label><input id="f-nombre" placeholder="ej. Fredy Hernández">
+        <div class="hint">Se muestra en el portal al iniciar sesión: "Fredy Hernández · Proceso".</div></div>
       <div class="fld"><label>Usuario</label><input id="f-usuario" placeholder="ej. pepsico-servicio" autocapitalize="none"></div>
       <div class="fld"><label>Contraseña</label><input id="f-clave" placeholder="contraseña"></div>
       <div class="fld" style="grid-column:1/-1"><label>Correo (opcional)</label><input id="f-correo" placeholder="contacto@empresa.com"></div>
@@ -126,14 +141,14 @@ function render(){
   }).join('');
 }
 function nuevo(){editandoUsuario=null;document.getElementById('form-tit').textContent='Nuevo acceso';
-  ['f-cliente','f-area','f-usuario','f-clave','f-correo'].forEach(id=>document.getElementById(id).value='');
+  ['f-cliente','f-area','f-nombre','f-usuario','f-clave','f-correo'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('form').classList.add('on');document.getElementById('f-cliente').focus();}
 function editar(usuario){
   const c=CLIENTES.find(x=>x.usuario===usuario);if(!c)return;editandoUsuario=usuario;
   document.getElementById('form-tit').textContent='Editar acceso';
   document.getElementById('f-cliente').value=c.cliente;document.getElementById('f-area').value=c.area;
   document.getElementById('f-usuario').value=c.usuario;document.getElementById('f-clave').value=c.clave;
-  document.getElementById('f-correo').value=c.correo||'';
+  document.getElementById('f-correo').value=c.correo||'';document.getElementById('f-nombre').value=c.nombre||'';
   document.getElementById('form').classList.add('on');window.scrollTo({top:0,behavior:'smooth'});
 }
 function cerrarForm(){document.getElementById('form').classList.remove('on');editandoUsuario=null;}
@@ -144,6 +159,7 @@ function guardar(){
     usuario:document.getElementById('f-usuario').value.trim(),
     clave:document.getElementById('f-clave').value.trim(),
     correo:document.getElementById('f-correo').value.trim(),
+    nombre:document.getElementById('f-nombre').value.trim(),
     usuarioOriginal:editandoUsuario||''};
   if(!payload.cliente){toast('Falta la empresa','err');return;}
   if(!payload.usuario){toast('Falta el usuario','err');return;}
@@ -153,6 +169,21 @@ function guardar(){
     .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');
       toast('✓ Guardado','ok');cerrarForm();cargar();})
     .catch(e=>toast('✕ '+e.message,'err')).finally(()=>{btn.textContent='Guardar';btn.disabled=false;});
+}
+function enviarReporteNE(){
+  const cliente=document.getElementById('ne-cliente').value.trim();
+  const area=document.getElementById('ne-area').value.trim();
+  const msg=document.getElementById('ne-msg'),btn=document.getElementById('ne-btn');
+  if(!cliente){msg.style.color='var(--rojo)';msg.textContent='Elige la empresa (cliente).';return;}
+  btn.disabled=true;msg.style.color='var(--mut)';msg.textContent='Enviando…';
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'reporte_ne',cliente:cliente,area:area})})
+    .then(r=>r.json()).then(d=>{
+      if(d&&d.ok){
+        if(d.enviados){msg.style.color='var(--verde)';msg.textContent='✓ Reporte enviado con '+d.enviados+' NE pendiente(s).';}
+        else{msg.style.color='var(--mut)';msg.textContent=(d.aviso||'No hay NE pendientes para ese filtro.');}
+      }else{msg.style.color='var(--rojo)';msg.textContent='✕ '+((d&&d.error)||'Error');}
+      btn.disabled=false;
+    }).catch(e=>{msg.style.color='var(--rojo)';msg.textContent='✕ Error de conexión';btn.disabled=false;});
 }
 function borrar(usuario){
   if(!confirm('¿Eliminar el acceso "'+usuario+'"? El cliente ya no podrá ingresar con él.'))return;
