@@ -85,6 +85,8 @@
   .kpi .l{font-size:12.5px;color:var(--dim);margin-top:6px;font-weight:600}
   .kpi.azul .v{color:var(--azul)}.kpi.verde .v{color:var(--verde)}.kpi.amber .v{color:var(--amber)}.kpi.rojo .v{color:var(--rojo)}
   .sec-h{font-size:12px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;margin:10px 0 13px;display:flex;align-items:center;gap:9px}
+  .sec-sub{font-size:12.5px;color:var(--dim);margin:-6px 0 12px}
+  .err-box{background:var(--rojo-l);border:1px solid #e8a9a9;border-radius:12px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--rojo-d);font-size:13.5px;font-weight:600}
   .sec-h::after{content:"";flex:1;height:1px;background:var(--border)}
 
   .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
@@ -105,6 +107,7 @@
   .rs-n{font-size:24px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
   .rs-l{font-size:11.5px;color:var(--dim);margin-top:5px;text-transform:uppercase;letter-spacing:.04em}
   .rs-card.rojo .rs-n{color:var(--rojo)}.rs-card.amber .rs-n{color:var(--amber)}.rs-card.azul .rs-n{color:#2451a6}.rs-card.verde .rs-n{color:#15733f}
+  .rs-area{width:100%;font-size:12px;color:var(--dim);margin-bottom:-4px}.rs-area b{color:var(--ink)}
   .ocard:hover{box-shadow:0 6px 20px rgba(16,24,40,.07)}
   .oc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
   .oc-desc{font-size:15px;font-weight:800;line-height:1.3}
@@ -158,6 +161,17 @@
   .cal-cell.hoy{border-color:var(--rojo);box-shadow:0 0 0 2px var(--rojo-l)}
   .cal-num{font-weight:800;color:var(--dim);font-size:12px}
   .cal-ev{margin-top:4px;border-radius:5px;padding:2px 5px;font-weight:700;font-size:10px;line-height:1.25;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .cal-mas{background:none;color:var(--mut)}
+  .cal-cell.tiene{cursor:pointer}.cal-cell.tiene:hover{background:var(--b2)}
+  .dia-modal{position:fixed;inset:0;background:rgba(20,22,28,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .dia-modal.on{display:flex}
+  .dia-card{background:var(--surface);border-radius:16px;width:440px;max-width:94vw;max-height:80vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+  .dia-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border);font-weight:800;font-size:15px;position:sticky;top:0;background:var(--surface)}
+  .dia-x{border:none;background:none;font-size:16px;color:var(--mut);cursor:pointer}
+  .dia-list{padding:12px 20px 20px}
+  .dia-ev{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--b2)}.dia-ev:last-child{border-bottom:none}
+  .dia-dot{width:11px;height:11px;border-radius:3px;margin-top:3px;flex:none}
+  .dia-t{font-weight:700;font-size:13.5px}.dia-s{font-size:12px;color:var(--mut);margin-top:2px}
   .ev-ejecucion{background:var(--azul-l);color:#2451a6}.ev-recibida{background:var(--b2);color:var(--dim)}
   .ev-cotizacion{background:var(--verde-l);color:#15733f}.ev-programado{background:var(--morado-l);color:var(--morado)}
   .ev-sugerida{background:var(--amber-l);color:var(--amber);border:1px dashed var(--amber-b)}.ev-confirmada{background:var(--verde-l);color:#15733f;border:1px solid var(--verde)}
@@ -220,6 +234,11 @@
   .presu-ord-h b{font-size:13.5px}
   .presu-chev{color:var(--mut);font-size:13px}
   .presu-cons{padding:2px 0 10px 12px;border-left:2px solid var(--b2);margin:0 0 6px 2px}
+  .saldo-alert{display:flex;gap:14px;align-items:flex-start;background:#FFF1D6;border:1px solid #e8c37a;border-left:4px solid var(--amber);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .saldo-alert .sa-ic{font-size:22px;line-height:1}
+  .sa-t{font-weight:800;font-size:15px;color:#8a5a00}
+  .sa-s{font-size:13px;color:#7a5c00;margin-top:3px}
+  .sa-l{margin:6px 0 0;padding-left:18px;font-size:13px;color:#7a5c00}.sa-l li{margin:2px 0}
 
   @media(max-width:860px){
     .shell{grid-template-columns:1fr}
@@ -299,11 +318,16 @@
       <div class="page on" id="pg-inicio">
         <div class="h1">Bienvenido</div>
         <div class="psub" id="ini-sub">Resumen de sus trabajos con Masterband.</div>
+        <div style="margin:4px 0 18px"><button class="login-btn" style="width:auto;margin:0;padding:11px 22px" onclick="irTab('cotiz');setTimeout(abrirSolicitud,120)">➕ Solicitar nueva cotización</button></div>
         <div class="kpis" id="ini-kpis"></div>
         <div class="sec-h" style="margin-top:22px">Indicadores de su área</div>
         <div id="ini-kpi2" class="kpi2-wrap"><div class="loading">Cargando indicadores…</div></div>
-        <div class="sec-h" style="margin-top:22px">Próximas entregas</div>
+        <div class="sec-h" style="margin-top:22px">Cotizaciones por recibir</div>
+        <div class="sec-sub">Cotizaciones que Masterband le enviará (no es la fecha de ejecución en planta).</div>
         <div id="ini-entregas"></div>
+        <div class="sec-h" style="margin-top:22px">Trabajos programados en planta</div>
+        <div class="sec-sub">Próximas fechas de ejecución confirmadas. El detalle completo está en <a href="#" onclick="irTab('calendario');return false" style="color:var(--rojo);font-weight:700">Calendario</a>.</div>
+        <div id="ini-prog"></div>
         <div class="sec-h" style="margin-top:22px">Órdenes con novedad</div>
         <div id="ini-novedad"></div>
       </div>
@@ -424,6 +448,12 @@
         <div style="text-align:right">Portal de clientes · acastillo@masterband.com.co<br>La información aquí mostrada es confidencial y para uso exclusivo del cliente.</div>
       </div>
     </main>
+    <div class="dia-modal" id="dia-modal" onclick="if(event.target===this)cerrarDia()">
+      <div class="dia-card">
+        <div class="dia-head"><span id="dia-titulo">Día</span><button onclick="cerrarDia()" class="dia-x">✕</button></div>
+        <div id="dia-body" class="dia-list"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -560,9 +590,18 @@ async function cargarPresupuesto(){
     }
     if(nav)nav.style.display='';
     PRESU=d.areas;
+    // Banner de saldo corto (bajo el 15% del contratado) → recomendar ampliar
+    const bajos=d.areas.filter(a=>a.saldoBajo||a.saldoAgotado);
+    let banner='';
+    if(bajos.length){
+      const items=bajos.map(a=>`<li><b>${a.area}</b>: ${COP(a.saldo)} ${a.saldoAgotado?'(agotado)':('('+a.pctSaldo+'% del contratado)')}</li>`).join('');
+      banner=`<div class="saldo-alert"><div class="sa-ic">⚠</div><div><div class="sa-t">Saldo bajo en sus órdenes abiertas</div>
+        <div class="sa-s">Se recomienda <b>ampliar la orden abierta</b> en:</div><ul class="sa-l">${items}</ul>
+        <div class="sa-s" style="margin-top:6px">Ya avisamos a Masterband para gestionar la ampliación.</div></div></div>`;
+    }
     const btn=`<div style="text-align:right;margin-bottom:14px"><button class="sug-btn" onclick="descargarPresuExcel()">⬇ Descargar Excel</button></div>`;
-    cont.innerHTML=btn+d.areas.map((a,ai)=>{
-      const cls=a.saldo<=0?'neg':(a.contratado>0&&a.saldo/a.contratado<0.15?'low':'');
+    cont.innerHTML=banner+btn+d.areas.map((a,ai)=>{
+      const cls=a.saldoAgotado?'neg':(a.saldoBajo?'low':'');
       const ords=(a.ordenes||[]).map((o,oi)=>{
         const consumos=(o.consumos||[]).map(c=>`<div class="presu-ord"><span>${c.fecha?(c.fecha+' · '):''}${(c.descripcion||('Cot '+c.ctz)).replace(/</g,'&lt;')}${c.solicito?(' <span style="color:var(--mut)">('+c.solicito+')</span>'):''}</span><span class="s">${COP(c.costo)}</span></div>`).join('');
         const ocTxt=(o.oc||('Orden '+o.ctz)).replace(/</g,'&lt;');
@@ -608,13 +647,17 @@ function descargarPresuExcel(){
 }
 
 /* ESTADO */
+function bloqueError(msg,fn){return '<div class="err-box"><div>⚠ '+msg+'</div><button class="q-btn" onclick="'+fn+'">↻ Reintentar</button></div>';}
+let ULT_OK='';
 async function cargarEstado(){
   try{
     const res=await fetch(BACKEND+'?tabla=estado_cliente&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json();
-    TRABAJOS=(d&&d.ok&&Array.isArray(d.trabajos))?d.trabajos:[];
+    if(!d||!d.ok){document.getElementById('estado-list').innerHTML=bloqueError('No pudimos consultar sus órdenes'+(ULT_OK?(' (última actualización '+ULT_OK+')'):'')+'.','cargarEstado()');return;}
+    TRABAJOS=Array.isArray(d.trabajos)?d.trabajos:[];
+    ULT_OK=new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
     renderEstado(); renderInicio(); llenarSugOT();
-  }catch(e){document.getElementById('estado-list').innerHTML='<div class="empty">No se pudieron cargar las órdenes.</div>';}
+  }catch(e){document.getElementById('estado-list').innerHTML=bloqueError('No pudimos consultar la programación (error de conexión).','cargarEstado()');}
 }
 function filtroEstado(f){fEstado=f;document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',b.dataset.e===f));renderEstado();}
 function tarjetaOrden(t){
@@ -638,7 +681,7 @@ function tarjetaOrden(t){
       <div class="oc-meta">${t.area?(t.area+' · '):''}${t.noOC?('OC <b>'+t.noOC+'</b> · '):''}Cotización <b>${t.ctz}</b>${fechas.length?' · '+fechas.join(' · '):''}</div>
       ${dias}
     </div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${rbadge}${acta}${neb}<span class="estado-pill e${t.etapa}">${t.etapaTxt}</span></div></div>
-    <div class="steps">${steps}</div>${obst}</div>`;
+    <div class="steps">${steps}</div>${obst}${accionesLider(t,'est')}</div>`;
 }
 function esRetraso(t){return t.etapa<5&&t.riesgo==='retraso';}
 function esSeguim(t){return t.etapa<5&&t.riesgo==='seguimiento';}
@@ -654,17 +697,18 @@ function renderEstado(){
     selA.style.display=as.length>1?'':'none';
   }
   const fa=selA?selA.value:'';
-  // Franja de control
-  const enEj=TRABAJOS.filter(t=>t.etapa===4).length;
-  const ret=TRABAJOS.filter(esRetraso).length;
-  const seg=TRABAJOS.filter(esSeguim).length;
-  const nov=TRABAJOS.filter(t=>t.etapa<5&&t.obstaculo).length;
+  // Franja de control — las cifras usan el MISMO alcance que el listado (área activa)
+  const base=fa?TRABAJOS.filter(t=>(t.area||'')===fa):TRABAJOS;
+  const enEj=base.filter(t=>t.etapa===4).length;
+  const ret=base.filter(esRetraso).length;
+  const nov=base.filter(t=>t.etapa<5&&t.obstaculo).length;
   const strip=document.getElementById('risk-strip');
   if(strip)strip.innerHTML=
+    (fa?`<div class="rs-area">Área: <b>${fa}</b></div>`:'')+
     `<div class="rs-card azul" onclick="filtroEstado('proceso')"><div class="rs-n">${enEj}</div><div class="rs-l">En ejecución</div></div>`+
     `<div class="rs-card rojo" onclick="filtroEstado('retraso')"><div class="rs-n">${ret}</div><div class="rs-l">Retrasadas</div></div>`+
     `<div class="rs-card amber" onclick="filtroEstado('novedad')"><div class="rs-n">${nov}</div><div class="rs-l">Con novedad</div></div>`+
-    `<div class="rs-card verde" onclick="filtroEstado('finalizado')"><div class="rs-n">${TRABAJOS.filter(t=>t.etapa>=5).length}</div><div class="rs-l">Finalizadas</div></div>`;
+    `<div class="rs-card verde" onclick="filtroEstado('finalizado')"><div class="rs-n">${base.filter(t=>t.etapa>=5).length}</div><div class="rs-l">Finalizadas</div></div>`;
   let lista=TRABAJOS.slice();
   if(fa)lista=lista.filter(t=>(t.area||'')===fa);
   if(fEstado==='proceso')lista=lista.filter(t=>t.etapa===4);
@@ -704,9 +748,10 @@ async function cargarCotiz(){
   try{
     const res=await fetch(BACKEND+'?tabla=cotizaciones_pipeline&incluir=1&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json();
-    COTIZS=(d&&d.ok&&Array.isArray(d.cotizaciones))?d.cotizaciones:[];
+    if(!d||!d.ok){document.getElementById('cotiz-list').innerHTML=bloqueError('No pudimos consultar sus cotizaciones.','cargarCotiz()');return;}
+    COTIZS=Array.isArray(d.cotizaciones)?d.cotizaciones:[];
     llenarContactoFiltro(); renderCotiz(); renderInicio();
-  }catch(e){document.getElementById('cotiz-list').innerHTML='<div class="empty">No se pudieron cargar las cotizaciones.</div>';}
+  }catch(e){document.getElementById('cotiz-list').innerHTML=bloqueError('No pudimos consultar las cotizaciones (error de conexión).','cargarCotiz()');}
 }
 function filtroCotiz(f){fCotiz=f;document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===f));renderCotiz();}
 function badgeCotiz(e){const m={'ENVIADA':['b-env','Enviada'],'EN ALCANCE':['b-alc','En alcance'],'FUERA DE ALCANCE':['b-fue','Fuera de alcance'],'EN REVISIÓN':['b-rev','En revisión'],'APROBADA':['b-apr','Aprobada'],'OC RECIBIDA':['b-oc','Orden recibida'],'EN PROCESO':['b-proc','En proceso'],'FINALIZADO':['b-fin','Finalizado'],'PENDIENTE POR NE':['b-ne','Pendiente por NE'],'ENTREGADO':['b-ent','Entregado'],'FACTURADO':['b-fac','Facturado']};const x=m[e]||['b-rev','En revisión'];return '<span class="qbadge '+x[0]+'">'+x[1]+'</span>';}
@@ -760,32 +805,36 @@ function renderCotiz(){
     return `<div class="qcard"><div class="q-top-row"><div class="q-main">
         <div class="q-desc">${desc}</div>
         <div class="q-sub">${ref}${extra.length?(' · '+extra.join(' · ')):''}</div>
-      </div><div class="q-right">${der.join('')}</div></div>${accionesLider(c)}</div>`;
+      </div><div class="q-right">${der.join('')}</div></div>${accionesLider(c,'cot')}</div>`;
   }).join('');
 }
-// Acciones solo para LÍDERES del área: registrar NE y ver/firmar/descargar acta
-function accionesLider(c){
+// Acciones solo para LÍDERES del área: registrar NE y ver/firmar/descargar acta.
+// pfx evita colisiones de id entre pestañas (cotizaciones vs estado).
+function accionesLider(c,pfx){
   if(!LIDER)return '';
-  const ctz=c.numeroCot||'';const btns=[];
-  if(c.estado==='PENDIENTE POR NE'){
-    btns.push(`<button class="q-btn ne" onclick="abrirNELider('${ctz}')">Registrar NE</button>`);
+  pfx=pfx||'cot';
+  const ctz=c.numeroCot||c.ctz||'';const btns=[];
+  const pendNE=(c.estado==='PENDIENTE POR NE')||(c.acta&&!c.ne&&(c.etapa==null||c.etapa<6));
+  if(pendNE){
+    btns.push(`<button class="q-btn ne" onclick="abrirNELider('${pfx}','${ctz}')">Registrar NE</button>`);
   }
   if(c.actaEstado==='firmada'){
     if(c.actaUrl)btns.push(`<a class="q-btn acta" href="${c.actaUrl}" target="_blank" rel="noopener">⬇ Descargar acta</a>`);
     else btns.push(`<span class="q-btn acta off">Acta firmada</span>`);
   }else if(c.actaEstado==='pendiente'){
-    btns.push(`<a class="q-btn firmar" href="${c.firmarUrl}" target="_blank" rel="noopener">✍ Firmar acta</a>`);
+    btns.push(`<a class="q-btn firmar" href="${c.firmarUrl}" target="_blank" rel="noopener">✍ Revisar y firmar acta</a>`);
   }
   if(!btns.length)return '';
-  return `<div class="q-acc">${btns.join('')}<div class="ne-inline" id="nei-${ctz}" style="display:none">
-      <input type="text" id="nev-${ctz}" placeholder="N° de NE">
-      <button class="q-btn ne" onclick="enviarNELider('${ctz}',this)">Confirmar y avisar</button>
-      <button class="q-btn off" onclick="document.getElementById('nei-${ctz}').style.display='none'">Cancelar</button>
+  const nid='nei-'+pfx+'-'+ctz, vid='nev-'+pfx+'-'+ctz;
+  return `<div class="q-acc">${btns.join('')}<div class="ne-inline" id="${nid}" style="display:none">
+      <input type="text" id="${vid}" placeholder="N° de NE">
+      <button class="q-btn ne" onclick="enviarNELider('${pfx}','${ctz}',this)">Confirmar y avisar</button>
+      <button class="q-btn off" onclick="document.getElementById('${nid}').style.display='none'">Cancelar</button>
     </div></div>`;
 }
-function abrirNELider(ctz){const el=document.getElementById('nei-'+ctz);if(el){el.style.display='flex';const i=document.getElementById('nev-'+ctz);if(i)i.focus();}}
-function enviarNELider(ctz,btn){
-  const i=document.getElementById('nev-'+ctz);const ne=(i&&i.value||'').trim();
+function abrirNELider(pfx,ctz){const el=document.getElementById('nei-'+pfx+'-'+ctz);if(el){el.style.display='flex';const i=document.getElementById('nev-'+pfx+'-'+ctz);if(i)i.focus();}}
+function enviarNELider(pfx,ctz,btn){
+  const i=document.getElementById('nev-'+pfx+'-'+ctz);const ne=(i&&i.value||'').trim();
   if(!ne){alert('Escriba el N° de NE');return;}
   btn.disabled=true;btn.textContent='Enviando…';
   fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'registrar_ne_cliente',ctz:ctz,ne:ne,por:(NOMBRE||CLIENTE)+(AREA?(' · '+AREA):'')})})
@@ -868,8 +917,9 @@ async function cargarAgenda(){
     const res=await fetch(BACKEND+'?tabla=cronograma&cliente='+encodeURIComponent(CLIENTE)+'&area='+encodeURIComponent(AREA)+'&desde='+hoy+'&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json();
     const lista=(d&&d.ok&&Array.isArray(d.trabajos))?d.trabajos:[];
+    AGENDA=lista; renderIniProg();
     if(!lista.length){cont.innerHTML='<div class="empty">Aún no hay trabajos programados para las próximas fechas.</div>';return;}
-    const item=c=>`<div class="ag-item"><div class="ag-fch">${c.fechaTxt||''}</div><div class="ag-desc"><b>${c.descripcion||('OC '+c.oc)||'Trabajo'}</b><div class="ag-meta">${c.oc?('OC '+c.oc):('Cot '+c.ctz)}</div></div><span class="ag-tag ${c.estado==='Programada'?'prog':''}">${c.estado}</span></div>`;
+    const item=c=>`<div class="ag-item"><div class="ag-fch">${c.fechaTxt||''}</div><div class="ag-desc"><b>${c.descripcion||('OC '+c.oc)||'Trabajo'}</b><div class="ag-meta">${c.oc?('OC '+c.oc):('Cot '+c.ctz)}${c.area?(' · '+c.area):''}</div></div><span class="ag-tag ${c.estado==='Programada'?'prog':''}">${c.estado}</span></div>`;
     if(!AREA){ // acceso a todas las áreas: agrupa por área
       const porArea={};lista.forEach(c=>{const a=c.area||'Sin área';(porArea[a]=porArea[a]||[]).push(c);});
       cont.innerHTML=Object.keys(porArea).sort().map(a=>`<div class="ag-area-h" style="font-weight:800;font-size:12px;color:var(--dim);margin:12px 0 4px">${a}</div>`+porArea[a].map(item).join('')).join('');
@@ -877,6 +927,12 @@ async function cargarAgenda(){
       cont.innerHTML=lista.map(item).join('');
     }
   }catch(e){cont.innerHTML='<div class="empty">No se pudo cargar la agenda.</div>';}
+}
+let AGENDA=[];
+function renderIniProg(){
+  const cont=document.getElementById('ini-prog');if(!cont)return;
+  if(!AGENDA.length){cont.innerHTML='<div class="empty">Sin fechas de ejecución confirmadas por ahora.</div>';return;}
+  cont.innerHTML=AGENDA.slice(0,4).map(c=>`<div class="ag-item"><div class="ag-fch">${c.fechaTxt||''}</div><div class="ag-desc"><b>${c.descripcion||('OC '+c.oc)||'Trabajo'}</b><div class="ag-meta">${c.oc?('OC '+c.oc):('Cot '+c.ctz)}${c.area?(' · '+c.area):''}</div></div><span class="ag-tag ${c.estado==='Programada'?'prog':''}">${c.estado}</span></div>`).join('');
 }
 function calMes(delta){calRef.setMonth(calRef.getMonth()+delta);renderCalendario();}
 function calHoy(){calRef=new Date();renderCalendario();}
@@ -893,13 +949,24 @@ function renderCalendario(){
   for(let dia=1;dia<=diasMes;dia++){
     const iso=y+'-'+('0'+(m+1)).slice(-2)+'-'+('0'+dia).slice(-2);
     const evs=porDia[iso]||[];
-    html+=`<div class="cal-cell ${iso===hoyISO?'hoy':''}"><div class="cal-num">${dia}</div>`+
+    html+=`<div class="cal-cell ${iso===hoyISO?'hoy':''} ${evs.length?'tiene':''}" ${evs.length?`onclick="abrirDia('${iso}')"`:''}><div class="cal-num">${dia}</div>`+
       evs.slice(0,3).map(ev=>`<div class="cal-ev ev-${ev.tipo}" title="${ev.titulo.replace(/"/g,'')} — ${ev.dato||''}">${ev.titulo}</div>`).join('')+
-      (evs.length>3?`<div class="cal-ev" style="background:none;color:var(--mut)">+${evs.length-3} más</div>`:'')+`</div>`;
+      (evs.length>3?`<div class="cal-ev cal-mas">+${evs.length-3} más</div>`:'')+`</div>`;
   }
   grid.innerHTML=html;
   llenarSugOT();
 }
+const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function abrirDia(iso){
+  const evs=EVENTOS.filter(e=>e.fecha===iso);
+  const p=iso.split('-');const titulo=parseInt(p[2],10)+' de '+MESES_L[parseInt(p[1],10)-1]+' de '+p[0];
+  const tLbl={sugerida:'Fecha que usted sugirió',confirmada:'Confirmada por Masterband',ejecucion:'Ejecución',programado:'Jornada programada',cotizacion:'Entrega de cotización'};
+  const items=evs.length?evs.map(e=>`<div class="dia-ev"><span class="dia-dot ev-${e.tipo}"></span><div><div class="dia-t">${e.titulo}</div><div class="dia-s">${tLbl[e.tipo]||''}${e.dato?(' · '+e.dato):''}</div></div></div>`).join(''):'<div class="empty">Sin eventos este día.</div>';
+  document.getElementById('dia-titulo').textContent=titulo;
+  document.getElementById('dia-body').innerHTML=items;
+  document.getElementById('dia-modal').classList.add('on');
+}
+function cerrarDia(){document.getElementById('dia-modal').classList.remove('on');}
 /* Sugerir fecha de ejecución para trabajos con OC */
 function llenarSugOT(){
   const sel=document.getElementById('sug-ot');if(!sel)return;

@@ -37,6 +37,8 @@
   .sug-ctrl input{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit}
   .sbtn{border:none;border-radius:8px;padding:9px 15px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit}
   .sbtn.ok{background:var(--verde);color:#fff}.sbtn.no{background:#fff;color:var(--rojo);border:1px solid var(--rojo)}
+  .cap-hint{font-size:12px;color:var(--dim);margin-top:8px;padding:8px 11px;border-radius:8px;background:var(--b2)}
+  .cap-hint.ok{background:var(--verde-l);color:#15733f}.cap-hint.warn{background:#FFF1D6;color:#8a5a00}
   .sug-estado{font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px}
   .se-sug{background:var(--amber-l);color:var(--amber)}.se-ok{background:var(--verde-l);color:#15733f}.se-no{background:var(--rojo-l);color:var(--rojo-d)}
   .progbox{background:var(--surface);border:1px solid var(--verde);border-left:4px solid var(--verde);border-radius:14px;padding:16px 18px;margin:18px 0;box-shadow:var(--sh)}
@@ -493,13 +495,30 @@ function renderSugerencias(){
         <span class="sug-estado ${ec[0]}">${ec[1]}</span>
       </div>
       ${pendiente?`<div class="sug-ctrl">
-        <div class="fld"><label>Fecha (ajústala si hace falta)</label><input type="date" class="s-fecha" value="${s.fecha||''}"></div>
+        <div class="fld"><label>Fecha (ajústala si hace falta)</label><input type="date" class="s-fecha" value="${s.fecha||''}" onchange="verCapacidad('${s.ctz}',this.value)"></div>
         <div class="fld"><label>Hora (opcional)</label><input type="time" class="s-hora"></div>
         <button class="sbtn ok" onclick="resolverSug('${s.ctz}','Confirmada',this)">Confirmar</button>
         <button class="sbtn no" onclick="resolverSug('${s.ctz}','Rechazada',this)">Rechazar</button>
-      </div>`:''}
+      </div>
+      <div class="cap-hint" id="cap-${s.ctz}"></div>`:''}
     </div>`;
   }).join('');
+  // Carga la capacidad del día para cada sugerencia pendiente
+  SUGS.filter(s=>/suger/i.test(s.estado)).forEach(s=>{ if(s.fecha) verCapacidad(s.ctz, s.fecha); });
+}
+// Muestra los frentes ya comprometidos ese día (capacidad) al decidir la fecha
+function verCapacidad(ctz,fecha){
+  const el=document.getElementById('cap-'+ctz);if(!el||!fecha)return;
+  el.textContent='Consultando ese día…';el.className='cap-hint';
+  fetch(BACKEND+'?tabla=jornadas_dia&fecha='+encodeURIComponent(fecha)+'&nocache='+Date.now(),{cache:'no-store'})
+    .then(r=>r.json()).then(d=>{
+      if(!d||!d.ok){el.textContent='';return;}
+      const n=d.total||0,sc=d.sinCuadrilla||0;
+      if(!n){el.className='cap-hint ok';el.textContent='📅 Ese día no hay otros frentes programados.';return;}
+      el.className='cap-hint '+(sc>0?'warn':'');
+      const lista=(d.jornadas||[]).map(j=>j.nombre.split('·')[0].trim()+(j.cuadrillaPendiente?' (sin cuadrilla)':'')).slice(0,4).join(', ');
+      el.innerHTML='📅 Ese día ya hay <b>'+n+'</b> frente'+(n>1?'s':'')+(sc>0?(' · <b style="color:#b7791f">'+sc+' sin cuadrilla</b>'):'')+': '+lista;
+    }).catch(e=>{el.textContent='';});
 }
 /* ---------- Publicar novedad al cliente ---------- */
 function llenarNovOT(){
@@ -546,7 +565,7 @@ function enviarProgramacion(){
   btn.disabled=true;msg.style.color='var(--dim)';msg.textContent='Programando…';
   fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'programar_fecha',ctz:ctz,fecha:fecha,hora:hora,por:ROL})})
     .then(r=>r.json()).then(d=>{
-      if(d&&d.ok){msg.style.color='var(--verde)';msg.textContent='✓ Jornada programada y cliente avisado. Ya aparece en su calendario.';document.getElementById('prog-ot').value='';document.getElementById('prog-hora').value='';cargar();cargarSugerencias();}
+      if(d&&d.ok){msg.style.color='var(--verde)';msg.textContent='✓ Jornada programada y cliente avisado.'+(d.cuadrillaPendiente?' Cuadrilla pendiente de asignación en Programación.':'')+' Ya aparece en su calendario.';document.getElementById('prog-ot').value='';document.getElementById('prog-hora').value='';cargar();cargarSugerencias();}
       else{msg.style.color='var(--rojo)';msg.textContent=(d&&d.error)||'No se pudo programar.';}
       btn.disabled=false;
     }).catch(e=>{msg.style.color='var(--rojo)';msg.textContent='Error de conexión.';btn.disabled=false;});
@@ -560,7 +579,11 @@ function resolverSug(ctz,estado,btn){
   if(btn)btn.textContent='…';
   fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'resolver_sugerencia',ctz:ctz,estado:estado,fecha:fecha,hora:hora,por:ROL})})
     .then(r=>r.json()).then(d=>{
-      if(d&&d.ok){toast(estado==='Confirmada'?'✓ Fecha confirmada y programada':'Sugerencia rechazada','ok');cargarSugerencias();cargar();}
+      if(d&&d.ok){
+        if(estado==='Confirmada')toast(d.cuadrillaPendiente?'✓ Fecha confirmada al cliente · Cuadrilla pendiente de asignación':'✓ Fecha confirmada y programada','ok');
+        else toast('Sugerencia rechazada','ok');
+        cargarSugerencias();cargar();
+      }
       else{toast('✕ '+((d&&d.error)||'Error'),'err');row.querySelectorAll('.sbtn').forEach(b=>b.disabled=false);}
     }).catch(e=>{toast('✕ Error de conexión','err');row.querySelectorAll('.sbtn').forEach(b=>b.disabled=false);});
 }
