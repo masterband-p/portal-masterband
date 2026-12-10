@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>Masterband · Clientes del Portal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root{--rojo:#C0001A;--rojo-d:#8f0013;--rojo-l:#F5E6E9;--ink:#1A1D23;--dim:#5B626D;--mut:#949AA4;
     --bg:#F4F5F7;--surface:#FFFFFF;--border:#E4E7EB;--b2:#EFF1F4;--verde:#1E9E57;--azul:#3B6FD4;--azul-l:#E9F0FC;
@@ -44,6 +45,14 @@
   #toast{position:fixed;right:18px;bottom:18px;z-index:200;display:flex;flex-direction:column;gap:8px}
   .tst{background:#14161C;color:#fff;padding:11px 16px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2)}
   .tst.ok{background:#1E7A3E}.tst.err{background:#B42318}
+  .imp-drop{border:2px dashed var(--border);border-radius:11px;padding:20px;text-align:center;color:var(--dim);cursor:pointer;transition:.15s;background:#FBFCFD}
+  .imp-drop:hover{border-color:var(--rojo);background:var(--rojo-l)}
+  .imp-tbl-wrap{max-height:340px;overflow:auto;margin-top:14px;border:1px solid var(--border);border-radius:10px}
+  .imp-tbl{border:none;border-radius:0}
+  .imp-tbl th{position:sticky;top:0;z-index:1}
+  .st{font-size:11px;font-weight:800;border-radius:6px;padding:2px 8px}
+  .st.nuevo{background:#E7F6EE;color:#1E7A3E}.st.upd{background:#FFF4E5;color:#B7791F}.st.err{background:#FDECEA;color:#B42318}
+  .li-yes{color:#1E7A3E;font-weight:800}.li-no{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -68,6 +77,22 @@
       <button class="btn g" id="ne-btn" onclick="enviarReporteNE()">📧 Enviar reporte al cliente</button>
       <span id="ne-msg" style="font-size:12.5px;color:var(--mut)"></span>
     </div>
+  </div>
+
+  <div class="card" id="imp-card" style="margin-top:16px;border-left:4px solid var(--azul)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div>
+        <div style="font-weight:800;font-size:15px;margin-bottom:4px">Crear usuarios en masa (CSV / Excel)</div>
+        <div class="hint">Sube el archivo de respuestas del formulario (o la plantilla). Verás una vista previa, y al confirmar se crean/actualizan todos los accesos a la vez. Nunca borra usuarios existentes.</div>
+      </div>
+      <button class="btn s" onclick="descargarPlantilla()">⬇ Descargar plantilla CSV</button>
+    </div>
+    <label class="imp-drop" id="imp-drop" for="imp-file" style="display:block;margin-top:14px">
+      <div style="font-weight:700;color:var(--ink)">Haz clic para elegir un archivo</div>
+      <div class="hint" style="margin-top:4px">.csv · .xlsx · .xls — también sirve exportar las respuestas del Google Form a Excel</div>
+      <input type="file" id="imp-file" accept=".csv,.xlsx,.xls" style="display:none">
+    </label>
+    <div id="imp-preview"></div>
   </div>
 
   <div class="card form" id="form" style="margin-top:16px">
@@ -97,7 +122,7 @@
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
-let CLIENTES = [], editandoUsuario = null;
+let CLIENTES = [], editandoUsuario = null, DISPONIBLES = [], IMPORT_ROWS = [];
 function toast(m,t){const c=document.getElementById('toast');const d=document.createElement('div');d.className='tst '+(t||'');d.textContent=m;c.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .4s';setTimeout(()=>d.remove(),400);},3200);}
 
 async function cargar(){
@@ -115,6 +140,7 @@ async function cargarDisponibles(){
     const res=await fetch(BACKEND+'?tabla=clientes_disponibles&nocache='+Date.now(),{cache:'no-store'});
     const d=await res.json();
     const lista=(d&&d.ok&&Array.isArray(d.clientes))?d.clientes:[];
+    DISPONIBLES=lista.map(c=>c.nombre);
     const dl=document.getElementById('empresas');
     if(lista.length){
       dl.innerHTML=lista.map(c=>'<option value="'+c.nombre.replace(/"/g,'&quot;')+'">'+c.nombre+' ('+c.ordenes+' órdenes)</option>').join('');
@@ -195,6 +221,145 @@ function borrar(usuario){
     .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');toast('✓ Eliminado','ok');cargar();})
     .catch(e=>toast('✕ '+e.message,'err'));
 }
+/* ===================== IMPORTACIÓN MASIVA CSV/EXCEL ===================== */
+function _norm(s){return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ');}
+function _slug(s){return _norm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);}
+
+// A qué campo canónico corresponde cada encabezado del archivo
+function _campoDe(h){
+  var n=_norm(h);
+  if(n.indexOf('cargo')>=0||n.indexOf('marca temporal')>=0||n.indexOf('timestamp')>=0) return null;
+  if(n.indexOf('empresa')>=0||n.indexOf('planta')>=0) return 'cliente';
+  if((n.indexOf('debe')>=0&&n.indexOf('ver')>=0)||n.indexOf('alcance')>=0) return 'scopeTipo';
+  if(n.indexOf('cuales')>=0||n.indexOf('marque')>=0) return 'areasMulti';
+  if(n==='area'||n==='areas') return 'areaDirect';
+  if(n.indexOf('nombre')>=0) return 'nombre';
+  if(n.indexOf('correo')>=0||n.indexOf('email')>=0||n.indexOf('mail')>=0) return 'correo';
+  if(n.indexOf('lider')>=0) return 'lider';
+  if(n.indexOf('usuario')>=0) return 'usuario';
+  if(n.indexOf('clave')>=0||n.indexOf('contrase')>=0) return 'clave';
+  return null; // cargo/timestamp/otros -> se ignoran
+}
+// Texto de alcance -> valor que entiende el backend ('', 'Mantenimiento', 'Proceso', 'Proceso, Empaque')
+function _scopeValor(o){
+  if(o.areaDirect){ return _norm(o.areaDirect).indexOf('toda')>=0 ? '' : String(o.areaDirect).trim(); }
+  var t=_norm(o.scopeTipo||'');
+  if(t.indexOf('toda')>=0) return '';
+  if(t.indexOf('manten')>=0) return 'Mantenimiento';
+  // "una sola / varias" -> usar las áreas marcadas
+  return String(o.areasMulti||'').split(/[,;]+/).map(function(s){return s.trim();}).filter(Boolean).join(', ');
+}
+function _esLiderTxt(v){ var n=_norm(v); if(!n) return false; if(n.indexOf('no')===0) return false;
+  return /^(si|s|x|1|true|verdadero|lider)/.test(n) || n.indexOf('lider')>=0; }
+function _areaCorta(area){ if(!area) return 'general'; var n=_norm(area); if(n.indexOf('manten')>=0) return 'mtto';
+  return _slug(area.split(',')[0]); }
+function _usuarioUnico(base, usados){ var u=base||'usuario', i=1, c=u; while(usados[c.toLowerCase()]){ i++; c=u+'-'+i; } usados[c.toLowerCase()]=1; return c; }
+
+document.getElementById('imp-file').addEventListener('change', function(ev){
+  var file=ev.target.files[0]; if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',blankrows:false});
+      procesarFilas(aoa);
+    }catch(err){ toast('No se pudo leer el archivo: '+err.message,'err'); }
+    ev.target.value='';
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+function procesarFilas(aoa){
+  if(!aoa||aoa.length<2){ toast('El archivo no tiene filas de datos','err'); return; }
+  var headers=aoa[0].map(function(h){return _campoDe(h);});
+  // usuarios ya usados: existentes + los que vayamos generando
+  var usados={}; CLIENTES.forEach(function(c){ if(c.usuario) usados[c.usuario.toLowerCase()]=1; });
+  var existentes={}; CLIENTES.forEach(function(c){ if(c.usuario) existentes[c.usuario.toLowerCase()]=1; });
+  var dispNorm={}; DISPONIBLES.forEach(function(n){ dispNorm[_norm(n)]=1; });
+
+  IMPORT_ROWS=[];
+  for(var r=1;r<aoa.length;r++){
+    var row=aoa[r]; if(!row || row.join('').trim()==='') continue;
+    var o={}; for(var c=0;c<headers.length;c++){ if(headers[c]) o[headers[c]]=row[c]; }
+    var cliente=String(o.cliente||'').trim();
+    var area=_scopeValor(o);
+    var nombre=String(o.nombre||'').trim();
+    var correo=String(o.correo||'').trim();
+    var esLider=_esLiderTxt(o.lider);
+    var usuario=String(o.usuario||'').trim();
+    var clave=String(o.clave||'').trim();
+
+    // Auto-generar usuario/clave si el archivo no los trae (caso Google Form)
+    if(!usuario) usuario=_usuarioUnico(_slug(cliente)+'-'+_areaCorta(area), usados);
+    else usados[usuario.toLowerCase()]=1;
+    if(!clave) clave='MB'+Math.floor(1000+Math.random()*9000);
+
+    // Validación
+    var estado='nuevo', motivo='';
+    if(!cliente){ estado='error'; motivo='Falta empresa/planta'; }
+    else if(_norm(o.scopeTipo||'').indexOf('una sola')>=0 && !area){ estado='error'; motivo='Eligió "una sola área" pero no marcó cuál'; }
+    else if(DISPONIBLES.length && !dispNorm[_norm(cliente)]){ estado='error'; motivo='La planta no coincide con el cuadro madre'; }
+    else if(existentes[usuario.toLowerCase()]) estado='upd';
+
+    IMPORT_ROWS.push({cliente:cliente,area:area,nombre:nombre,correo:correo,usuario:usuario,clave:clave,esLider:esLider,_estado:estado,_motivo:motivo});
+  }
+  renderPreview();
+}
+
+function renderPreview(){
+  var cont=document.getElementById('imp-preview');
+  if(!IMPORT_ROWS.length){ cont.innerHTML='<div class="empty">No se encontraron filas válidas en el archivo.</div>'; return; }
+  var nuevos=IMPORT_ROWS.filter(function(x){return x._estado==='nuevo';}).length;
+  var upd=IMPORT_ROWS.filter(function(x){return x._estado==='upd';}).length;
+  var err=IMPORT_ROWS.filter(function(x){return x._estado==='error';}).length;
+  var filas=IMPORT_ROWS.map(function(x){
+    var st=x._estado==='nuevo'?'<span class="st nuevo">Nuevo</span>':x._estado==='upd'?'<span class="st upd">Actualiza</span>':'<span class="st err" title="'+x._motivo+'">Error</span>';
+    return '<tr>'+
+      '<td>'+(x.cliente||'<span style="color:var(--rojo)">—</span>')+'</td>'+
+      '<td>'+(x.area?('<span class="tag">'+x.area+'</span>'):'<span class="tag emp">Toda la empresa</span>')+'</td>'+
+      '<td>'+(x.nombre||'—')+'</td>'+
+      '<td><b>'+x.usuario+'</b></td>'+
+      '<td>'+x.clave+'</td>'+
+      '<td class="'+(x.esLider?'li-yes':'li-no')+'">'+(x.esLider?'✓ Líder':'Consulta')+'</td>'+
+      '<td>'+st+(x._motivo?('<div class="hint" style="color:var(--rojo)">'+x._motivo+'</div>'):'')+'</td>'+
+    '</tr>';
+  }).join('');
+  cont.innerHTML=
+    '<div class="imp-tbl-wrap"><table class="imp-tbl"><thead><tr>'+
+      '<th>Empresa</th><th>Área / alcance</th><th>Nombre</th><th>Usuario</th><th>Contraseña</th><th>Líder</th><th>Estado</th>'+
+    '</tr></thead><tbody>'+filas+'</tbody></table></div>'+
+    '<div style="display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap">'+
+      '<button class="btn p" id="imp-ok" onclick="confirmarImport()">Crear / actualizar '+(nuevos+upd)+' usuario(s)</button>'+
+      '<button class="btn s" onclick="IMPORT_ROWS=[];document.getElementById(\'imp-preview\').innerHTML=\'\';">Descartar</button>'+
+      '<span class="hint">'+nuevos+' nuevo(s) · '+upd+' actualización(es)'+(err?(' · <b style="color:var(--rojo)">'+err+' con error (se omiten)</b>'):'')+'</span>'+
+    '</div>';
+}
+
+function confirmarImport(){
+  var filas=IMPORT_ROWS.filter(function(x){return x._estado!=='error';}).map(function(x){
+    return {cliente:x.cliente,area:x.area,usuario:x.usuario,clave:x.clave,correo:x.correo,nombre:x.nombre,esLider:x.esLider?'SI':''};
+  });
+  if(!filas.length){ toast('No hay filas válidas para crear','err'); return; }
+  var btn=document.getElementById('imp-ok'); if(btn){btn.textContent='Creando…';btn.disabled=true;}
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'importar_usuarios',filas:filas})})
+    .then(function(r){return r.json();}).then(function(d){
+      if(!d||!d.ok) throw new Error((d&&d.error)||'Error');
+      toast('✓ '+d.creados+' creados · '+d.actualizados+' actualizados','ok');
+      if(d.errores&&d.errores.length) toast('⚠ '+d.errores.length+' fila(s) rechazadas por el servidor','err');
+      IMPORT_ROWS=[]; document.getElementById('imp-preview').innerHTML=''; cargar();
+    }).catch(function(e){ toast('✕ '+e.message,'err'); if(btn){btn.disabled=false;btn.textContent='Reintentar';} });
+}
+
+function descargarPlantilla(){
+  var head=['Empresa','Área','Nombre','Correo','Usuario','Clave','Líder'];
+  var ej=['PEPSICO ALIMENTOS ZF','Proceso','Fredy Hernández','fredy@pepsico.com','','','SI'];
+  var nota=['# Área: vacío = toda la empresa · "Mantenimiento" = Proceso+Empaque+Servicio+Automatización · o un área (Proceso) · o varias separadas por coma','','','','','',''];
+  var csv=[head,ej,nota].map(function(r){return r.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
+  var blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='plantilla_usuarios_masterband.csv'; a.click();
+}
+
 (function(){var p=new URLSearchParams(location.search);
   if(p.get('embed')==='1'){var st=document.createElement('style');st.textContent='.topbar{display:none!important}.wrap{padding-top:14px}';document.head.appendChild(st);}
   window.addEventListener('load',cargar);})();
