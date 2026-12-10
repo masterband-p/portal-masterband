@@ -55,6 +55,18 @@
   input[type=date].fecha-input:focus{border-color:var(--accent)}
 
   /* Frentes del día */
+  .crono-box{background:var(--surface);border:1px solid #3B6FD4;border-left:4px solid #3B6FD4;border-radius:12px;padding:14px 16px;margin-bottom:18px}
+  .crono-head{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+  .crono-tit{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#3B6FD4}
+  .crono-sub{font-size:12px;color:var(--muted)}
+  .crono-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--s2);font-size:13px}
+  .crono-item:last-child{border-bottom:none}
+  .crono-fch{min-width:62px;font-weight:800;color:var(--text)}
+  .crono-desc{flex:1}.crono-desc b{color:var(--text)}.crono-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .crono-tag{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;background:#E7F6EE;color:#15733f;white-space:nowrap}
+  .crono-tag.prog{background:#E9F0FC;color:#2451a6}
+  .crono-prox-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 2px}
+  .crono-empty{font-size:12.5px;color:var(--muted);padding:4px 0}
   .frentes-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px}
   .btn-add-frente{background:var(--green);color:#fff;border:none;border-radius:6px;padding:9px 18px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .2s}
   .btn-add-frente:hover{opacity:.88}
@@ -210,6 +222,42 @@
     <button class="btn-hoy" onclick="irHoy()">Hoy</button>
     <div class="fecha-display" id="fecha-display"></div>
   </div>
+  <div class="crono-box" id="crono-box" style="display:none">
+    <div class="crono-head">
+      <span class="crono-tit">Trabajos a ejecutar</span>
+      <span class="crono-sub" id="crono-sub"></span>
+    </div>
+    <div id="crono-dia"></div>
+    <div class="crono-prox-lbl" id="crono-prox-lbl" style="display:none">Próximos (14 días)</div>
+    <div id="crono-prox"></div>
+  </div>
+  <div class="crono-box" id="prog-box" style="display:block;margin-top:12px">
+    <div class="crono-head">
+      <span class="crono-tit">Programar fecha de ejecución</span>
+      <span class="crono-sub">Se sincroniza con el cliente y con los calendarios</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px">
+      <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:11px;font-weight:700;color:#5B626D">Trabajo con OC</label>
+        <input id="prog-filtro" placeholder="Filtrar por OC, cliente o descripción…" autocomplete="off"
+          oninput="filtrarProgramables(this.value)"
+          style="border:1px solid #E4E7EB;border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none">
+        <select id="prog-sel" onchange="pintarProgInfo()"
+          style="border:1px solid #E4E7EB;border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;background:#fff"></select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:11px;font-weight:700;color:#5B626D">Fecha tentativa</label>
+        <input type="date" id="prog-fecha" class="fecha-input">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <label style="font-size:11px;font-weight:700;color:#5B626D">Hora (opcional)</label>
+        <input type="time" id="prog-hora" class="fecha-input">
+      </div>
+      <button class="btn-add-frente" id="prog-btn" onclick="programarTentativa()">Programar y sincronizar</button>
+    </div>
+    <div id="prog-info" style="font-size:12.5px;color:#5B626D;margin-top:8px"></div>
+  </div>
+
   <div class="frentes-header">
     <div class="ptitle" style="margin:0" id="frentes-titulo">Frentes del día</div>
     <button class="btn-add-frente" onclick="abrirNuevoFrente()">+ Agregar frente</button>
@@ -590,9 +638,38 @@ function showPage(id,btn){
 function irHoy(){ fechaSel=new Date().toISOString().split('T')[0]; document.getElementById('fecha-sel').value=fechaSel; renderDia(); }
 function cambiarDia(d){ const f=new Date(fechaSel+'T12:00:00'); f.setDate(f.getDate()+d); fechaSel=f.toISOString().split('T')[0]; document.getElementById('fecha-sel').value=fechaSel; renderDia(); }
 
+// ── CRONOGRAMA: trabajos programados con el cliente (fuente única) ──
+let CRONO = [];
+async function cargarCronograma(){
+  try{
+    const res = await fetch(APPS_URL + '?tabla=cronograma&nocache=' + Date.now(), {cache:'no-store'});
+    const d = await res.json();
+    CRONO = (d && d.ok && Array.isArray(d.trabajos)) ? d.trabajos : [];
+  }catch(e){ CRONO = []; }
+  renderCrono();
+}
+function renderCrono(){
+  const box = document.getElementById('crono-box'); if(!box) return;
+  if(!CRONO.length){ box.style.display='none'; return; }
+  box.style.display='';
+  const hoy = fechaSel;
+  const delDia = CRONO.filter(c=>c.fecha===hoy);
+  // próximos 14 días (sin contar el día seleccionado)
+  const lim = new Date(hoy+'T12:00:00'); lim.setDate(lim.getDate()+14);
+  const limISO = lim.toISOString().split('T')[0];
+  const prox = CRONO.filter(c=>c.fecha>hoy && c.fecha<=limISO);
+  document.getElementById('crono-sub').textContent = delDia.length? (delDia.length+' programado'+(delDia.length>1?'s':'')+' para este día') : 'Nada programado para este día';
+  const pinta = c=>`<div class="crono-item"><div class="crono-fch">${c.fechaTxt||''}</div><div class="crono-desc"><b>${(c.descripcion||('OC '+c.oc)||'Trabajo')}</b><div class="crono-meta">${c.cliente||''}${c.area?(' · '+c.area):''}${c.oc?(' · OC '+c.oc):''}</div></div><span class="crono-tag ${c.estado==='Programada'?'prog':''}">${c.estado}</span></div>`;
+  document.getElementById('crono-dia').innerHTML = delDia.length? delDia.map(pinta).join('') : '<div class="crono-empty">No hay trabajos acordados con cliente para ejecutar hoy.</div>';
+  const plbl = document.getElementById('crono-prox-lbl');
+  document.getElementById('crono-prox').innerHTML = prox.map(pinta).join('');
+  plbl.style.display = prox.length? '' : 'none';
+}
+
 async function renderDia(){
   fechaSel = document.getElementById('fecha-sel').value || fechaSel;
   document.getElementById('fecha-display').textContent = fmtFecha(fechaSel);
+  renderCrono();
   document.getElementById('frentes-titulo').textContent = 'Frentes del ' + fmtFecha(fechaSel);
   document.getElementById('frentes-list').innerHTML = '<div style="text-align:center;padding:32px;color:var(--muted)">Cargando...</div>';
   await cargarDia(fechaSel);
@@ -973,10 +1050,67 @@ function closeModal(id){ document.getElementById(id).classList.remove('on'); }
 // El modal de frente NO se cierra con clic afuera — evita perder el avance del ingeniero
 document.querySelectorAll('.overlay').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m && m.id!=='mod-frente') m.classList.remove('on'); }));
 
+// ── Programar fecha tentativa (mismo flujo que el cliente, lado ingeniero) ──
+let PROGRAMABLES = [];
+async function cargarProgramables(){
+  try{
+    const res = await fetch(APPS_URL + '?tabla=programables&nocache=' + Date.now(), {cache:'no-store'});
+    const d = await res.json();
+    PROGRAMABLES = (d && d.ok && Array.isArray(d.trabajos)) ? d.trabajos : [];
+  }catch(e){ PROGRAMABLES = []; }
+  filtrarProgramables(document.getElementById('prog-filtro').value || '');
+}
+function filtrarProgramables(q){
+  const n = s => String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const f = n(q);
+  const sel = document.getElementById('prog-sel');
+  const prev = sel.value;
+  const lista = PROGRAMABLES.filter(t => !f || n(t.oc+' '+t.cliente+' '+t.desc+' '+t.ctz).indexOf(f)>=0);
+  if(!lista.length){ sel.innerHTML = '<option value="">— Sin trabajos con OC —</option>'; pintarProgInfo(); return; }
+  sel.innerHTML = lista.map(t=>{
+    const et = t.fecha ? (' · 📅 '+t.fecha) : '';
+    const lbl = (t.oc?('OC '+t.oc):('Cot '+t.ctz)) + ' · ' + (t.cliente||'—') + (t.area?(' / '+t.area):'') + ' · ' + (t.desc||'') + et;
+    return '<option value="'+t.ctz+'">'+lbl.replace(/</g,'&lt;')+'</option>';
+  }).join('');
+  if(lista.some(t=>t.ctz===prev)) sel.value = prev;
+  pintarProgInfo();
+}
+function pintarProgInfo(){
+  const t = PROGRAMABLES.find(x=>x.ctz===document.getElementById('prog-sel').value);
+  const info = document.getElementById('prog-info');
+  if(!t){ info.textContent=''; return; }
+  if(t.fecha){ info.innerHTML = 'Ya tiene fecha <b>'+t.fecha+'</b> ('+(t.estado||'programada')+'). Si eliges otra, se reemplaza y se vuelve a avisar al cliente.';
+    if(!document.getElementById('prog-fecha').value) document.getElementById('prog-fecha').value = t.fecha; }
+  else { info.textContent = 'Sin fecha aún. Al programar, el cliente la verá en su calendario y se creará la jornada.'; }
+}
+async function programarTentativa(){
+  const ctz   = document.getElementById('prog-sel').value;
+  const fecha = document.getElementById('prog-fecha').value;
+  const hora  = document.getElementById('prog-hora').value;
+  if(!ctz){ toast('Elige el trabajo con OC','err'); return; }
+  if(!fecha){ toast('Elige la fecha tentativa','err'); return; }
+  const btn = document.getElementById('prog-btn'); btn.disabled=true; const txt=btn.textContent; btn.textContent='Programando…';
+  try{
+    const params = new URLSearchParams({ tabla:'programar_fecha', ctz, fecha, hora, por:(window.__ROL__||'ingeniero') });
+    const res = await fetch(APPS_URL + '?' + params.toString());
+    const d = await res.json();
+    if(!d || !d.ok) throw new Error((d&&d.error)||'No se pudo programar');
+    toast('✓ Programado para '+fecha+' · se avisó al cliente', 'ok');
+    if(d.cuadrillaPendiente) toast('⚠ Jornada creada sin cuadrilla asignada — asígnala en Frentes del día','');
+    document.getElementById('prog-hora').value='';
+    await cargarProgramables();        // refresca la lista (ya con fecha)
+    cargarCronograma();                // refresca "Trabajos a ejecutar"
+    renderDia();                       // refresca los frentes del día
+  }catch(e){ toast('✕ '+e.message,'err'); }
+  finally{ btn.disabled=false; btn.textContent=txt; }
+}
+
 // ── INIT ──
 document.getElementById('fecha-sel').value = fechaSel;
 // La vista por defecto es colaborador — sin contraseña
 cargarEmpleados(); // Carga empleados del Sheet en background
+cargarCronograma(); // Trabajos programados con el cliente (cronograma alineado)
+cargarProgramables(); // Trabajos con OC que el ingeniero puede programar
 
 // Cargar contactos PepsiCo para el datalist de responsable
 async function cargarContactosPep(){
