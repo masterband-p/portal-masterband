@@ -132,7 +132,15 @@
   .phead h2{font-size:20px;font-weight:700}
   .phead p{color:var(--dim);font-size:13px}
 
+  .modwrap{position:relative;height:100%}
   iframe.modframe{width:100%;height:100%;border:none;display:block;background:var(--bg)}
+  .modloading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--bg);z-index:2;color:var(--dim);font-size:13px}
+  .spin{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--rojo);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .errcard{grid-column:1/-1;background:#FFF7ED;border:1px solid #F3C98B;border-radius:14px;padding:18px}
+  .errcard .kh{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#92400E}
+  .errcard .ks{font-size:12.5px;color:var(--dim);margin-top:6px}
+  .errcard .ka{margin-top:12px;font-size:12px;color:var(--rojo);font-weight:700;cursor:pointer;display:inline-block}
 
   /* Tiles */
   .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:20px}
@@ -198,13 +206,16 @@
 <div id="login">
   <div class="lcard">
     <div class="llogo"><img src="logo-masterband.png" alt="Masterband" onerror="this.style.display='none'"><div><h1>Portal Masterband</h1></div></div>
-    <p class="sub">Selecciona tu perfil e ingresa tu contraseña.</p>
-    <div class="roles" id="roles"></div>
+    <p class="sub">Ingresa con tu usuario y contraseña.</p>
+    <div class="lfield">
+      <label>Usuario</label>
+      <input type="text" id="usr" autocapitalize="none" autocomplete="username" placeholder="tu usuario" onkeydown="if(event.key==='Enter')entrar()">
+    </div>
     <div class="lfield">
       <label>Contraseña</label>
-      <input type="password" id="pwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')entrar()">
+      <input type="password" id="pwd" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')entrar()">
     </div>
-    <button class="lbtn" onclick="entrar()">Ingresar</button>
+    <button class="lbtn" id="lbtn" onclick="entrar()">Ingresar</button>
     <div class="lerr" id="lerr"></div>
   </div>
 </div>
@@ -280,7 +291,6 @@ function ic(name, size){
   return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px">${p.split('M').filter(Boolean).map(seg=>`<path d="M${seg}"/>`).join('')}</svg>`;
 }
 
-const PASS = { gerencia:'master2025', ingeniero:'ing2025', supervisor:'sup2025', dibujante:'dib2025' };
 const ROLES = {
   gerencia:  {nombre:'Gerencia',  ic:'bank',   desc:'Acceso completo'},
   ingeniero: {nombre:'Ingeniero', ic:'tools',  desc:'Ejecución y OTs'},
@@ -292,9 +302,9 @@ const ROLES = {
 const MOD = {
   inicio:      {label:'Inicio',               ic:'home',         type:'home'},
   calendario:  {label:'Calendario',           ic:'calendar',     type:'calendar'},
-  ots:         {label:'Órdenes de Trabajo',   ic:'clipboard',    file:'Masterband_OTs.html',            code:'MB-01', desc:'Cotizaciones, OTs y actas'},
+  ots:         {label:'OT y Actas',            ic:'clipboard',    file:'Masterband_OTs.html',            code:'MB-01', desc:'Cotizaciones, OTs y actas'},
   programacion:{label:'Programación',          ic:'calendarDays', file:'Masterband_Programacion.html',    code:'MB-02', desc:'Programa el personal por día'},
-  ordenes:     {label:'Órdenes Abiertas',     ic:'wallet',       file:'Masterband_OrdenesAbiertas.html', code:'MB-05', desc:'Saldos por orden y área'},
+  ordenes:     {label:'Saldos de Órdenes',    ic:'wallet',       file:'Masterband_OrdenesAbiertas.html', code:'MB-05', desc:'Saldos por orden abierta y área'},
   cotizador:   {label:'Cotizador de Servicio',ic:'calculator',   file:'Masterband_CotizadorServicio.html',code:'MB-06', desc:'Estima costos de servicio'},
   solicitudes: {label:'Solicitudes',          ic:'check',        file:'Masterband_Solicitudes.html',     code:'MB-07', desc:'Aprueba solicitudes de clientes'},
   evaluacion:  {label:'Evaluación',           ic:'star',         file:'Masterband_Evaluacion.html',       code:'MB-03', desc:'Evalúa el desempeño del equipo'},
@@ -325,25 +335,31 @@ const SECCIONES = [
 const FESTIVOS = {"2026-01-01":"Año Nuevo","2026-01-12":"Reyes","2026-03-23":"San José","2026-04-02":"J. Santo","2026-04-03":"V. Santo","2026-05-01":"Trabajo","2026-05-18":"Ascensión","2026-06-08":"Corpus","2026-06-15":"S. Corazón","2026-06-29":"S. Pedro","2026-07-20":"Independencia","2026-08-07":"Boyacá","2026-08-17":"Asunción","2026-10-12":"Raza","2026-11-02":"Todos Santos","2026-11-16":"Cartagena","2026-12-08":"Inmaculada","2026-12-25":"Navidad"};
 
 /* ===================== ESTADO ===================== */
-let ROLE=null, selRole=null, PROG=null, calRef=new Date();
+let ROLE=null, PROG=null, PROG_OK=true, calRef=new Date(), NOMBRE='', TOKEN='';
+function errorCard(msg,retry){ return `<div class="errcard">
+    <div class="kh">${ic('clipboard',16)} No se pudo cargar</div>
+    <div class="ks">${msg}. Puede ser la conexión con el servidor.</div>
+    <div class="ka" onclick="${retry}">Reintentar →</div></div>`; }
 const $ = id => document.getElementById(id);
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
-/* ===================== LOGIN ===================== */
-function pintarRoles(){
-  $('roles').innerHTML = Object.keys(ROLES).map(k=>`
-    <div class="role" data-r="${k}" onclick="pickRole('${k}')">
-      <div class="ic">${ic(ROLES[k].ic,22)}</div><div class="nm">${ROLES[k].nombre}</div><div class="ds">${ROLES[k].desc}</div>
-    </div>`).join('');
-}
-function pickRole(k){ selRole=k; document.querySelectorAll('.role').forEach(e=>e.classList.toggle('on',e.dataset.r===k)); $('pwd').focus(); }
+/* ===================== LOGIN (validado en el servidor con token) ===================== */
 function entrar(){
-  if(!selRole){ $('lerr').textContent='Selecciona tu perfil.'; return; }
-  if($('pwd').value !== PASS[selRole]){ $('lerr').textContent='Contraseña incorrecta.'; return; }
-  try{ localStorage.setItem('mb_role', selRole); }catch(e){}
-  iniciar(selRole);
+  const u=($('usr').value||'').trim(), p=($('pwd').value||'').trim();
+  if(!u||!p){ $('lerr').textContent='Escribe tu usuario y contraseña.'; return; }
+  const btn=$('lbtn'); btn.disabled=true; btn.textContent='Ingresando…'; $('lerr').textContent='';
+  fetch(BACKEND+'?tabla=login_interno&usuario='+encodeURIComponent(u)+'&clave='+encodeURIComponent(p)+'&nocache='+Date.now(),{cache:'no-store'})
+    .then(r=>r.json()).then(d=>{
+      if(d&&d.ok){
+        TOKEN=d.token; ROLE=d.rol; NOMBRE=d.nombre||u;
+        if(!ROLES[ROLE]){ $('lerr').textContent='Tu rol no está configurado. Avisa a administración.'; btn.disabled=false; btn.textContent='Ingresar'; return; }
+        try{ localStorage.setItem('mb_token',TOKEN); localStorage.setItem('mb_role',ROLE); localStorage.setItem('mb_nombre',NOMBRE); }catch(e){}
+        iniciar(ROLE);
+      } else { $('lerr').textContent=(d&&d.error)||'Usuario o contraseña incorrectos.'; btn.disabled=false; btn.textContent='Ingresar'; }
+    }).catch(e=>{ $('lerr').textContent='No se pudo conectar. Intenta de nuevo.'; btn.disabled=false; btn.textContent='Ingresar'; });
 }
-function salir(){ try{ localStorage.removeItem('mb_role'); sessionStorage.removeItem('mb_role'); }catch(e){}; location.reload(); }
+function salir(){ salirSilencioso(); location.reload(); }
+function salirSilencioso(){ try{ localStorage.removeItem('mb_token'); localStorage.removeItem('mb_role'); localStorage.removeItem('mb_nombre'); }catch(e){} }
 
 /* ===================== INICIAR APP ===================== */
 function iniciar(role){
@@ -351,9 +367,9 @@ function iniciar(role){
   $('login').style.display='none';
   $('app').style.display='block';
   const r=ROLES[role];
-  $('uName').textContent = r.nombre;
-  $('uRole').textContent = 'Perfil activo';
-  $('uAv').textContent = r.nombre.slice(0,2).toUpperCase();
+  $('uName').textContent = NOMBRE || r.nombre;
+  $('uRole').textContent = r.nombre;
+  $('uAv').textContent = (NOMBRE||r.nombre).slice(0,2).toUpperCase();
   pintarMenu();
   const first = (location.hash||'').replace('#','');
   ir(NAV[role].includes(first)?first:'inicio');
@@ -367,9 +383,8 @@ function pintarMenu(){
     if(!items.length) return;
     html += `<div class="navsec"><div class="lbl">${ic(sec.ic,13)} ${sec.lbl}</div>` +
       items.map(k=>`
-        <div class="navitem" data-k="${k}" onclick="ir('${k}')">
+        <div class="navitem" data-k="${k}" onclick="ir('${k}')" title="${MOD[k].desc||''}">
           <span class="ic">${ic(MOD[k].ic)}</span><span>${MOD[k].label}</span>
-          ${MOD[k].code?`<span class="code">${MOD[k].code}</span>`:''}
         </div>`).join('') + `</div>`;
   });
   $('nav').innerHTML=html;
@@ -385,7 +400,17 @@ function ir(key, filtro){
   const m=MOD[key];
   if(m.type==='home') renderHome();
   else if(m.type==='calendar') renderCalendar();
-  else { const sep=m.file.includes('?')?'&':'?'; const fq=filtro?('&filtro='+encodeURIComponent(filtro)):''; $('main').innerHTML = `<iframe class="modframe" src="${m.file}${sep}embed=1&rol=${encodeURIComponent(ROLE)}${fq}" title="${m.label}"></iframe>`; }
+  else {
+    const sep=m.file.includes('?')?'&':'?';
+    const fq=filtro?('&filtro='+encodeURIComponent(filtro)):'';
+    const src=`${m.file}${sep}embed=1&rol=${encodeURIComponent(ROLE)}${fq}`;
+    $('main').innerHTML = `<div class="modwrap">
+        <div class="modloading" id="modloading"><div class="spin"></div><div>Cargando ${m.label}…</div></div>
+        <iframe class="modframe" id="modframe" title="${m.label}"
+          onload="var l=document.getElementById('modloading');if(l)l.remove();"></iframe>
+      </div>`;
+    document.getElementById('modframe').src = src;
+  }
 }
 function toggleSidebar(open){
   if(window.innerWidth>820) return;
@@ -405,10 +430,19 @@ function contarPersonal(txt){
 const _cacheH={};
 async function cargarOTs(){
   if(_cacheH.ots) return _cacheH.ots;
-  try{ const r=await fetch(BACKEND+'?nocache='+Date.now(),{cache:'no-store'}); const d=await r.json(); _cacheH.ots=Array.isArray(d)?d:[]; }
-  catch(e){ _cacheH.ots=[]; }
+  try{
+    // ★ FASE 2: etapas calculadas por el servidor (fuente única), en paralelo con las filas
+    const [r,re]=await Promise.all([
+      fetch(BACKEND+'?nocache='+Date.now(),{cache:'no-store'}),
+      fetch(BACKEND+'?tabla=etapas_consecutivo&nocache='+Date.now(),{cache:'no-store'}).catch(()=>null)
+    ]);
+    const d=await r.json(); _cacheH.ots=Array.isArray(d)?d:[]; _cacheH.ok=true;
+    try{ const de=re?await re.json():null; _cacheH.etapas=(de&&de.ok&&de.etapas)?de.etapas:{}; }catch(e){ _cacheH.etapas={}; }
+  }
+  catch(e){ _cacheH.ots=[]; _cacheH.etapas={}; _cacheH.ok=false; }
   return _cacheH.ots;
 }
+// ⚠ RESPALDO LOCAL. La fuente única de la etapa es el servidor (etapas_consecutivo).
 function mapEtapaH(estado,apro,noOC,etrab,facturado,nfact){
   const e=(estado||'').toLowerCase().trim(),a=(apro||'').toLowerCase().trim(),t=(etrab||'').toLowerCase().trim(),f=(facturado||'').toLowerCase().trim();
   const nf=(nfact||'').trim(); const facReal=/\d{3,}/.test(nf)&&!/pdte|pend|validar|revisar|no\.?\s*e|falta/i.test(nf);
@@ -427,7 +461,8 @@ function otsResumen(data){
   for(let i=1;i<data.length;i++){ const row=data[i]||[]; const a=String(row[0]||'').trim();
     if(/[a-zA-Z]/.test(a)) continue; if(/\d{4}-\d{2}-\d{2}T/.test(a)) continue;
     const num=a.replace(/[^0-9]/g,''); if(!num||num.length<3||num.length>6) continue;
-    const et=mapEtapaH(String(row[8]||''),String(row[9]||''),String(row[10]||''),String(row[11]||''),String(row[13]||''),String(row[15]||''));
+    const srv=(_cacheH.etapas&&_cacheH.etapas[num]&&typeof _cacheH.etapas[num].etapa==='number')?_cacheH.etapas[num].etapa:null;
+    const et=(srv!==null)?srv:mapEtapaH(String(row[8]||''),String(row[9]||''),String(row[10]||''),String(row[11]||''),String(row[13]||''),String(row[15]||''));
     if(et>=3&&et<6) activos++;
     if(et===4) enProceso++;
     if(et===5){ finalizados++;
@@ -469,7 +504,12 @@ async function cargarAvisos(){
          <button class="ai-btn" onclick="verAviso('${String(a.id||'').replace(/[^0-9A-Za-z_-]/g,'')}')">Generar acta →</button>
       </div>`).join('')}
     </div>`;
-  }catch(e){ cont.innerHTML=''; }
+  }catch(e){
+    cont.innerHTML=`<div class="avisos-box" style="background:#FFF7ED">
+      <div class="avisos-head">${ic('clipboard',16)} No se pudieron cargar los avisos</div>
+      <div class="aviso-item"><div class="ai-txt">Revisa la conexión con el servidor.</div>
+      <button class="ai-btn" onclick="cargarAvisos()">Reintentar →</button></div></div>`;
+  }
 }
 function verAviso(id){
   try{ if(id) fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'marcar_aviso',id:id})}); }catch(e){}
@@ -500,7 +540,6 @@ async function renderHome(){
     <div class="mods">`;
   mods.forEach(k=>{ const m=MOD[k];
     html += `<div class="modcard" onclick="ir('${k}')">
-      <span class="code">${m.code||''}</span>
       <div class="mic">${ic(m.ic,24)}</div><h3>${m.label}</h3><p>${m.desc||''}</p>
       <div class="go">Abrir módulo →</div></div>`;
   });
@@ -511,7 +550,9 @@ async function renderHome(){
 
   // ===== Resumen por ROL =====
   if(ROLE==='ingeniero' || ROLE==='gerencia'){
-    const o=otsResumen(await cargarOTs());
+    const data=await cargarOTs();
+    if(_cacheH.ok===false){ $('kpis').innerHTML=errorCard('No se pudieron cargar los indicadores de OT','renderHome()'); return; }
+    const o=otsResumen(data);
     const calTgt = NAV[ROLE].includes('evaluacion')?'evaluacion':(NAV[ROLE].includes('desempeno')?'desempeno':'ots');
     const cp=await calProm();
     $('kpis').innerHTML =
@@ -524,7 +565,9 @@ async function renderHome(){
     cargarAvisos();
   }
   else if(ROLE==='supervisor'){
-    const prog=await cargarProg(); const hoyISO=iso(new Date());
+    const prog=await cargarProg();
+    if(PROG_OK===false){ $('kpis').innerHTML=errorCard('No se pudo cargar la programación','renderHome()'); return; }
+    const hoyISO=iso(new Date());
     const wkS=new Date(); wkS.setDate(wkS.getDate()-((wkS.getDay()+6)%7)); wkS.setHours(0,0,0,0);
     const wkE=new Date(wkS); wkE.setDate(wkS.getDate()+6); wkE.setHours(23,59,59,999);
     let fHoy=0,pHoy=0,fSem=0,iHoy=0;
@@ -539,11 +582,12 @@ async function renderHome(){
     chip('chipB',`${ic('user',15)} <b>${pHoy}</b> programados hoy`);
   }
   else if(ROLE==='dibujante'){
-    let ent='—',pct='—';
+    let ent='—',pct='—',okD=true;
     try{ const d=await (await fetch(BACKEND+'?tabla=mi_desempeno&rol=dibujante&meses=1&t='+Date.now())).json();
       const o=(d&&d.dibujante&&d.dibujante.existe)?d.dibujante:(d&&d.serie&&d.serie.length?d.serie[d.serie.length-1]:null);
       if(o){ ent=(o.entregas!=null?o.entregas:'—'); if(o.entregas){ pct=Math.round((o.aTiempo||0)/o.entregas*100)+'%'; } }
-    }catch(e){}
+    }catch(e){ okD=false; }
+    if(!okD){ $('kpis').innerHTML=errorCard('No se pudo cargar tu desempeño','renderHome()'); return; }
     $('kpis').innerHTML =
       kpiCard('var(--rojo)','Entregas del mes',ent,'planos entregados',{fn:"ir('desempeno')",txt:'Registrar entrega'}) +
       kpiCard('var(--verde)','% a tiempo',pct,'cumplimiento de fechas',{fn:"ir('desempeno')",txt:'Ver detalle'});
@@ -553,10 +597,12 @@ async function renderHome(){
 }
 
 function sincronizar(btn){
-  PROG=null; if(typeof _cacheH!=='undefined') _cacheH.ots=null;
+  PROG=null; PROG_OK=true; if(typeof _cacheH!=='undefined'){ _cacheH.ots=null; _cacheH.etapas=null; }
   if(btn){ btn.disabled=true; const o=btn.innerHTML; btn.innerHTML='⟳ Sincronizando…'; setTimeout(()=>{btn.disabled=false;btn.innerHTML=o;},1200); }
   const key=(location.hash||'#inicio').replace('#','');
-  if(key==='calendario') renderCalendar(); else if(key===''||key==='inicio') renderHome();
+  if(key==='calendario') renderCalendar();
+  else if(key===''||key==='inicio') renderHome();
+  else ir(key); // módulo en iframe → se reconstruye con su estado de carga
 }
 
 /* ===================== CALENDARIO ===================== */
@@ -565,8 +611,8 @@ async function cargarProg(){
   try{
     const r=await fetch(BACKEND+"?tabla=programacion&t="+Date.now());
     const j=await r.json();
-    PROG = Array.isArray(j)?j:(j.datos||[]);
-  }catch(e){ PROG=[]; }
+    PROG = Array.isArray(j)?j:(j.datos||[]); PROG_OK=true;
+  }catch(e){ PROG=[]; PROG_OK=false; }
   return PROG;
 }
 async function renderCalendar(){
@@ -665,9 +711,15 @@ function verDia(dateISO){
 
 /* ===================== ARRANQUE ===================== */
 (function(){
-  pintarRoles();
-  let saved=null; try{ saved=localStorage.getItem('mb_role') || sessionStorage.getItem('mb_role'); }catch(e){}
-  if(saved && PASS[saved]){ iniciar(saved); } else { $('pwd').focus(); }
+  // Sesión recordada: validar el token en el servidor (no basta con el rol en localStorage)
+  let tok=null,rol=null,nom=''; try{ tok=localStorage.getItem('mb_token'); rol=localStorage.getItem('mb_role'); nom=localStorage.getItem('mb_nombre')||''; }catch(e){}
+  if(tok && rol && ROLES[rol]){
+    fetch(BACKEND+'?tabla=validar_token&token='+encodeURIComponent(tok)+'&nocache='+Date.now(),{cache:'no-store'})
+      .then(r=>r.json()).then(d=>{
+        if(d&&d.ok){ TOKEN=tok; ROLE=d.rol||rol; NOMBRE=d.nombre||nom; iniciar(ROLE); }
+        else { salirSilencioso(); $('usr').focus(); }
+      }).catch(e=>{ /* sin red: no dejamos entrar sin validar */ $('usr').focus(); });
+  } else { try{$('usr').focus();}catch(e){} }
   window.addEventListener('hashchange',()=>{ if(ROLE){ const k=(location.hash||'').replace('#',''); if(NAV[ROLE].includes(k)) { document.querySelectorAll('.navitem').forEach(e=>e.classList.toggle('on',e.dataset.k===k)); } } });
 })();
 </script>
