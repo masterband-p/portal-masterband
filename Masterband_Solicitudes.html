@@ -96,16 +96,14 @@
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbx2E77kukvlK87QSSLSZX8500hUUM17wViI0aC9qiVmaaG4-p-QVCmrfoBvLpSaWuM/exec";
-const CLAVE = "master2025";
+// Fase 3: contraseñas eliminadas del código. El acceso se valida en el Portal (token).
 let TODAS = [], filtro = "SOLICITADA";
 const COP = n => "$" + Math.round(+n||0).toLocaleString("es-CO");
 
 function entrar(){
-  if(document.getElementById("pass").value === CLAVE){
-    document.getElementById("gate").style.display="none";
-    document.getElementById("panel").style.display="block";
-    cargar();
-  } else { document.getElementById("gateErr").textContent="Clave incorrecta."; }
+  // El acceso ya no usa contraseñas locales: se gestiona desde el Portal Masterband (token).
+  var ge=document.getElementById("gateErr");
+  if(ge) ge.textContent="Por seguridad, ingresa a este módulo desde el Portal Masterband.";
 }
 
 async function cargar(){
@@ -210,6 +208,17 @@ document.getElementById("tabs").addEventListener("click", e=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
   t.classList.add("on"); filtro=t.dataset.e; render();
 });
+/* ===== MODO EMBEBIDO (dentro del Portal) ===== */
+(function(){
+  var q=new URLSearchParams(location.search);
+  if(q.get('embed')!=='1') return;
+  window.__ROL__=q.get('rol')||'';
+  window.addEventListener('load',function(){ try{
+    var g=document.getElementById('gate'); if(g) g.style.display='none';
+    var p=document.getElementById('panel'); if(p) p.style.display='block';
+    if(typeof cargar==='function') cargar();
+  }catch(e){ console.warn('embed solicitudes',e); } });
+})();
 </script>
 </body>
 </html>

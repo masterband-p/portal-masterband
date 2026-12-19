@@ -93,20 +93,14 @@
 
 <script>
 const APPS_URL = 'https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec';
-const PASS = { ingeniero:'ing2025', supervisor:'sup2025', dibujante:'dib2025' };
+// Fase 3: contraseñas eliminadas del código. El acceso se valida en el Portal (token).
 const LABEL = { ingeniero:'Ingeniero de Proyectos', supervisor:'Supervisor de Campo', dibujante:'Dibujante / Diseño' };
 let rolActual = '';
 
 function entrar(){
-  const rol = document.getElementById('rol-sel').value;
-  const p = document.getElementById('pass').value.trim().toLowerCase();
-  if(!rol){ document.getElementById('perr').textContent='Selecciona quién eres'; return; }
-  if(p !== PASS[rol]){ document.getElementById('perr').textContent='Contraseña incorrecta'; return; }
-  rolActual = rol;
-  document.getElementById('login').classList.add('off');
-  document.getElementById('app').style.display='block';
-  document.getElementById('rol-label').textContent = LABEL[rol];
-  cargar();
+  // El acceso ya no usa contraseñas locales: se gestiona desde el Portal Masterband (token).
+  var pe=document.getElementById('perr');
+  if(pe) pe.textContent='Por seguridad, ingresa a este módulo desde el Portal Masterband.';
 }
 
 async function cargar(){

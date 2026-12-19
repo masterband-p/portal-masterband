@@ -384,6 +384,8 @@
 <script>
 // ── CONFIGURACIÓN ──
 const APPS_URL = 'https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec';
+// Fase 3: token de sesión interno (lo pasa el shell en la URL del iframe)
+const MB_TOKEN = new URLSearchParams(location.search).get('token') || '';
 
 // ── EMPLEADOS — dinámicos desde el Sheet ──
 let EMPLEADOS = [];
@@ -432,8 +434,7 @@ async function cargarEmpleados() {
   SISO = EMPLEADOS.filter(e => e.area === 'sst');
 }
 
-const PASS_ING = 'ing2025';
-const PASS_SUP = 'sup2025'; // El supervisor también programa y modifica frentes
+// Fase 3: contraseñas eliminadas del código. El acceso se valida en el Portal (token).
 let ingAcceso = false;
 
 function accederProgramar(){
@@ -449,18 +450,9 @@ function accederProgramar(){
 }
 
 function verificarPass(){
-  const p = document.getElementById('pass-input').value.trim().toLowerCase();
-  if(p === PASS_ING || p === PASS_SUP){
-    ingAcceso = true;
-    closeModal('mod-pass');
-    document.querySelectorAll('.tnb')[0].classList.add('on');
-    document.querySelectorAll('.tnb')[1].classList.remove('on');
-    showPage('pg-ingeniero', null);
-    renderDia();
-  } else {
-    document.getElementById('pass-err').textContent='Contraseña incorrecta';
-    document.getElementById('pass-input').value='';
-  }
+  // El acceso ya no usa contraseñas locales: se gestiona desde el Portal Masterband (token).
+  var pe=document.getElementById('pass-err');
+  if(pe) pe.textContent='Por seguridad, ingresa a este módulo desde el Portal Masterband.';
 }
 
 // ── STORAGE: Sheet como fuente de verdad ──
@@ -537,6 +529,7 @@ async function syncGuardar(fecha, frente) {
     const siso = frente.siso ? (EMPLEADOS.find(e=>e.id===frente.siso)||{}).nombre||'' : '';
     const params = new URLSearchParams({
       tabla:      'guardar_frente',
+      token:      MB_TOKEN,
       fecha,
       nombre:     frente.nombre,
       tipo:       frente.tipo,
@@ -562,6 +555,7 @@ async function syncGuardarDirecto(fecha, f) {
   try {
     const params = new URLSearchParams({
       tabla:      'guardar_frente',
+      token:      MB_TOKEN,
       fecha,
       nombre:     f.nombre,
       tipo:       f.tipo,
@@ -584,7 +578,7 @@ async function syncGuardarDirecto(fecha, f) {
 // Eliminar frente del Sheet
 async function syncEliminar(rowIdx) {
   try {
-    const res  = await fetch(APPS_URL + '?tabla=eliminar_frente&rowIdx=' + rowIdx);
+    const res  = await fetch(APPS_URL + '?tabla=eliminar_frente&token=' + encodeURIComponent(MB_TOKEN) + '&rowIdx=' + rowIdx);
     const data = await res.json();
     return data.ok;
   } catch(e) { return false; }
@@ -1084,7 +1078,7 @@ async function programarTentativa(){
   if(!fecha){ toast('Elige la fecha tentativa','err'); return; }
   const btn = document.getElementById('prog-btn'); btn.disabled=true; const txt=btn.textContent; btn.textContent='Programando…';
   try{
-    const params = new URLSearchParams({ tabla:'programar_fecha', ctz, fecha, hora, por:(window.__ROL__||'ingeniero') });
+    const params = new URLSearchParams({ tabla:'programar_fecha', token:MB_TOKEN, ctz, fecha, hora, por:(window.__ROL__||'ingeniero') });
     const res = await fetch(APPS_URL + '?' + params.toString());
     const d = await res.json();
     if(!d || !d.ok) throw new Error((d&&d.error)||'No se pudo programar');
