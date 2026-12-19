@@ -200,6 +200,8 @@
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+// Fase 3: token de sesión interno (lo pasa el shell en la URL del iframe)
+const MB_TOKEN = new URLSearchParams(location.search).get('token') || '';
 let COTIZS = [], pendientes = null, filtro = 'todos';
 const ROL = new URLSearchParams(location.search).get('rol') || 'ingeniero';
 const ORIGEN = ROL==='supervisor' ? 'Supervisor' : (ROL==='gerencia' ? 'Gerencia' : 'Ingeniero');
@@ -234,7 +236,7 @@ function agregarUna(){
   if(!cliente){toast('Falta el cliente','err');return;}
   if(!colilla){toast('Falta la descripción','err');return;}
   const btn=document.getElementById('a-btn');btn.classList.add('busy');btn.textContent='...';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_cotizacion',cliente:cliente,area:area,colilla:colilla,visita:visita,recibio:recibio,origen:ORIGEN})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_cotizacion',token:MB_TOKEN,cliente:cliente,area:area,colilla:colilla,visita:visita,recibio:recibio,origen:ORIGEN})})
     .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');
       toast('✓ Cotización agregada','ok');['a-colilla','a-visita','a-recibio'].forEach(id=>document.getElementById(id).value='');cargar();})
     .catch(e=>{toast('✕ '+e.message,'err');}).finally(()=>{btn.classList.remove('busy');btn.textContent='➕ Agregar';});
@@ -282,7 +284,7 @@ function cancelarPrev(){pendientes=null;document.getElementById('prev').classLis
 function confirmarCarga(){
   if(!pendientes||!pendientes.length)return;
   const btn=document.getElementById('btn-cargar');btn.classList.add('busy');btn.textContent='Subiendo...';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'subir_cotizaciones_pipeline',datos:JSON.stringify(pendientes)})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'subir_cotizaciones_pipeline',token:MB_TOKEN,datos:JSON.stringify(pendientes)})})
     .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');
       toast('✓ '+d.total+' cotizaciones agregadas','ok');cancelarPrev();cargar();})
     .catch(e=>{toast('✕ '+e.message,'err');btn.classList.remove('busy');btn.textContent='✓ Agregar al listado';});
@@ -337,7 +339,7 @@ function guardarEntrega(ctz,btn){
   const row=btn.closest('.qrow');const f=row.querySelector('.ent-f').value;
   if(!f){toast('Elige la fecha de entrega','err');return;}
   btn.disabled=true;
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'fecha_entrega',ctz:ctz,fecha:f,por:ROL})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'fecha_entrega',token:MB_TOKEN,ctz:ctz,fecha:f,por:ROL})})
     .then(r=>r.json()).then(d=>{if(d&&d.ok){toast('✓ Fecha de entrega guardada','ok');cargar();}else{toast('✕ '+((d&&d.error)||'Error'),'err');btn.disabled=false;}})
     .catch(e=>{toast('✕ Error de conexión','err');btn.disabled=false;});
 }
@@ -409,7 +411,7 @@ function guardar(id,btn){
   const alcBtn=row.querySelectorAll('.seg')[0].querySelector('.on-si,.on-no');
   const alcance = row.dataset.alc!==undefined?row.dataset.alc:(alcBtn?(alcBtn.classList.contains('on-si')?'SI':'NO'):'');
   const enviada = row.dataset.env!==undefined?row.dataset.env:'';
-  const payload={tabla:'actualizar_cotizacion',id:id,
+  const payload={tabla:'actualizar_cotizacion',token:MB_TOKEN,id:id,
     alcance:alcance,
     fechaEstimada:row.querySelector('.in-estim')?toDMY(row.querySelector('.in-estim').value.trim()):'',
     enviada:enviada,
@@ -533,7 +535,7 @@ function enviarNovedad(){
   if(!ctz){msg.style.color='var(--rojo)';msg.textContent='Elija el trabajo.';return;}
   if(!texto){msg.style.color='var(--rojo)';msg.textContent='Escriba la novedad.';return;}
   btn.disabled=true;msg.style.color='var(--dim)';msg.textContent='Publicando…';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_novedad',ctz:ctz,texto:texto,por:ROL})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'agregar_novedad',token:MB_TOKEN,ctz:ctz,texto:texto,por:ROL})})
     .then(r=>r.json()).then(d=>{
       if(d&&d.ok){msg.style.color='var(--verde)';msg.textContent='✓ Novedad publicada y cliente notificado.';document.getElementById('nov-texto').value='';document.getElementById('nov-ot').value='';}
       else{msg.style.color='var(--rojo)';msg.textContent=(d&&d.error)||'No se pudo publicar.';}
@@ -559,7 +561,7 @@ function enviarProgramacion(){
   if(!ctz){msg.style.color='var(--rojo)';msg.textContent='Elija el trabajo.';return;}
   if(!fecha){msg.style.color='var(--rojo)';msg.textContent='Elija la fecha de ejecución.';return;}
   btn.disabled=true;msg.style.color='var(--dim)';msg.textContent='Programando…';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'programar_fecha',ctz:ctz,fecha:fecha,hora:hora,por:ROL})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'programar_fecha',token:MB_TOKEN,ctz:ctz,fecha:fecha,hora:hora,por:ROL})})
     .then(r=>r.json()).then(d=>{
       if(d&&d.ok){msg.style.color='var(--verde)';msg.textContent='✓ Jornada programada y cliente avisado.'+(d.cuadrillaPendiente?' Cuadrilla pendiente de asignación en Programación.':'')+' Ya aparece en su calendario.';document.getElementById('prog-ot').value='';document.getElementById('prog-hora').value='';cargar();cargarSugerencias();}
       else{msg.style.color='var(--rojo)';msg.textContent=(d&&d.error)||'No se pudo programar.';}
@@ -573,7 +575,7 @@ function resolverSug(ctz,estado,btn){
   if(estado==='Confirmada'&&!fecha){toast('Falta la fecha','err');return;}
   row.querySelectorAll('.sbtn').forEach(b=>b.disabled=true);
   if(btn)btn.textContent='…';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'resolver_sugerencia',ctz:ctz,estado:estado,fecha:fecha,hora:hora,por:ROL})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'resolver_sugerencia',token:MB_TOKEN,ctz:ctz,estado:estado,fecha:fecha,hora:hora,por:ROL})})
     .then(r=>r.json()).then(d=>{
       if(d&&d.ok){
         if(estado==='Confirmada')toast(d.cuadrillaPendiente?'✓ Fecha confirmada al cliente · Cuadrilla pendiente de asignación':'✓ Fecha confirmada y programada','ok');
