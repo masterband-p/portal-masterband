@@ -8,16 +8,9 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon-32.png" type="image/png">
 <title>Portal Masterband</title>
+<link rel="stylesheet" href="mb-theme.css"><!-- tokens de marca compartidos (fuente única) -->
 <style>
-  :root{
-    --rojo:#C0001A; --rojo-d:#8f0013; --rojo-l:#F5E6E9;
-    --ink:#1A1D23; --dim:#6B7280; --mut:#9AA1AC;
-    --bg:#F4F5F7; --surface:#FFFFFF; --border:#E6E8EC; --border2:#EFF0F3;
-    --verde:#1E9E57; --verde-l:#E7F6EE; --azul:#3B6FD4; --naranja:#E8803A; --amber:#B45309; --amber-l:#FEF3C7;
-    --sb:#FFFFFF; --sb-active:#F5E6E9; --sb-ink:#374151;
-    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
-    --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
-  }
+  /* Los tokens (:root) viven en mb-theme.css — súbelo junto a este archivo. */
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
   body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
@@ -81,6 +74,21 @@
   .logout{border:1px solid var(--border);background:var(--surface);color:var(--rojo);border-radius:9px;padding:9px 14px;font-weight:600;font-size:12.5px}
   .logout:hover{background:var(--rojo-l);border-color:var(--rojo)}
   @media(max-width:700px){ .topbar .ttl,.syncbtn,.tb-div,.userbox .ui{display:none} }
+
+  /* Campanita de notificaciones */
+  .bellwrap{position:relative}
+  .bell-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--rojo);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--surface)}
+  .bell-pop{position:absolute;top:46px;right:0;width:330px;max-width:88vw;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 16px 40px rgba(16,24,40,.18);z-index:60;display:none;overflow:hidden}
+  .bell-pop.on{display:block}
+  .bell-h{padding:12px 15px;border-bottom:1px solid var(--border);font-weight:800;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  .bell-list{max-height:62vh;overflow:auto}
+  .bell-it{padding:11px 15px;border-bottom:1px solid var(--border2);display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+  .bell-it:last-child{border-bottom:none}
+  .bell-it:hover{background:#F7F7F9}
+  .bell-it .d{width:8px;height:8px;border-radius:50%;background:var(--rojo);margin-top:5px;flex-shrink:0}
+  .bell-it .tx{font-size:12.5px;color:var(--ink);line-height:1.4}
+  .bell-it .mt{display:block;font-size:11px;color:var(--mut);margin-top:2px}
+  .bell-empty{padding:26px 15px;text-align:center;color:var(--mut);font-size:12.5px}
 
   /* Hero banner (corporativo) */
   .hero{background:linear-gradient(120deg,#141922 0%,#1d2635 55%,#242f42 100%);border-radius:16px;padding:26px 30px;color:#fff;margin-bottom:20px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(20,25,34,.22)}
@@ -241,6 +249,16 @@
       <div class="ttl" id="pageTitle">Inicio<small>Portal de Gestión</small></div>
       <div class="sp"></div>
       <button class="syncbtn" onclick="sincronizar(this)">⟳ Sincronizar</button>
+      <div class="bellwrap">
+        <button class="iconbtn" id="bellBtn" aria-label="Notificaciones" onclick="toggleBell(event)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 20a2 2 0 0 0 4 0"/></svg>
+          <span class="bell-badge" id="bellBadge" style="display:none">0</span>
+        </button>
+        <div class="bell-pop" id="bellPop">
+          <div class="bell-h">Notificaciones <span id="bellClose" style="cursor:pointer;color:var(--mut)" onclick="toggleBell()">✕</span></div>
+          <div class="bell-list" id="bellList"><div class="bell-empty">Cargando…</div></div>
+        </div>
+      </div>
       <div class="userbox">
         <div class="ui"><b id="uName">—</b><span id="uRole">—</span></div>
         <div class="av" id="uAv">—</div>
@@ -323,6 +341,13 @@ const NAV = {
   supervisor: ['inicio','calendario','tablero','programacion','cotizaciones','desempeno'],
   dibujante:  ['inicio','desempeno']
 };
+/* Accesos rápidos en Inicio (subconjunto curado por rol, NO todo el menú) */
+const QUICK = {
+  gerencia:   ['ots','programacion','ordenes','cotizaciones','tablero'],
+  ingeniero:  ['ots','programacion','tablero','cotizaciones'],
+  supervisor: ['programacion','tablero','cotizaciones'],
+  dibujante:  ['desempeno']
+};
 /* Secciones del menú */
 const SECCIONES = [
   {lbl:'Principal',  ic:'home', keys:['inicio','calendario']},
@@ -371,6 +396,7 @@ function iniciar(role){
   $('uRole').textContent = r.nombre;
   $('uAv').textContent = (NOMBRE||r.nombre).slice(0,2).toUpperCase();
   pintarMenu();
+  cargarNotifs();
   const first = (location.hash||'').replace('#','');
   ir(NAV[role].includes(first)?first:'inicio');
 }
@@ -516,13 +542,44 @@ function verAviso(id){
   ir('ots','acta');
 }
 
+/* ===================== CAMPANITA GLOBAL (todas las páginas y roles) ===================== */
+let NOTIFS=[];
+async function cargarNotifs(){
+  try{
+    const res=await fetch(BACKEND+'?tabla=notificaciones&rol='+ROLE+'&nocache='+Date.now(),{cache:'no-store'});
+    const d=await res.json();
+    NOTIFS=(d&&d.ok&&Array.isArray(d.avisos))?d.avisos:[];
+  }catch(e){ NOTIFS=null; } // null = no se pudo cargar
+  renderBell();
+}
+function renderBell(){
+  const badge=$('bellBadge'), list=$('bellList'); if(!list) return;
+  if(NOTIFS===null){ badge.style.display='none';
+    list.innerHTML='<div class="bell-empty">No se pudieron cargar. <a onclick="cargarNotifs()" style="color:var(--rojo);font-weight:700;cursor:pointer">Reintentar</a></div>'; return; }
+  const n=NOTIFS.length;
+  if(n>0){ badge.style.display='flex'; badge.textContent=n>9?'9+':String(n); } else badge.style.display='none';
+  if(!n){ list.innerHTML='<div class="bell-empty">Sin notificaciones pendientes.</div>'; return; }
+  list.innerHTML=NOTIFS.map(a=>`<div class="bell-it" onclick="bellIr('${String(a.id||'').replace(/[^0-9A-Za-z_-]/g,'')}')">
+     <span class="d"></span><div><span class="tx"><b>CTZ ${a.ctz||''}</b> — ${a.mensaje||'Trabajo finalizado, pendiente de acta'}</span>
+     <span class="mt">${a.fecha||''}${a.por?(' · '+a.por):''}</span></div></div>`).join('');
+}
+function toggleBell(ev){ if(ev&&ev.stopPropagation) ev.stopPropagation(); const p=$('bellPop'); if(p) p.classList.toggle('on'); }
+function bellIr(id){
+  try{ if(id) fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'marcar_aviso',id:id})}); }catch(e){}
+  NOTIFS=(NOTIFS||[]).filter(a=>String(a.id||'').replace(/[^0-9A-Za-z_-]/g,'')!==id);
+  renderBell(); const p=$('bellPop'); if(p) p.classList.remove('on');
+  if(NAV[ROLE]&&NAV[ROLE].includes('ots')) ir('ots','acta');
+}
+document.addEventListener('click',e=>{ const w=document.querySelector('.bellwrap'); const p=$('bellPop');
+  if(p&&p.classList.contains('on')&&w&&!w.contains(e.target)) p.classList.remove('on'); });
+
 async function renderHome(){
   const r=ROLES[ROLE];
   const now=new Date();
   const saludo = now.getHours()<12?'Buenos días':now.getHours()<19?'Buenas tardes':'Buenas noches';
   const fechaTxt = `${cap(DIAS[now.getDay()])}, ${now.getDate()} de ${MESES[now.getMonth()]} de ${now.getFullYear()} · ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
   const resumenTit={gerencia:'Resumen general',ingeniero:'Resumen de Ingeniería',supervisor:'Resumen de Campo',dibujante:'Resumen de Diseño'}[ROLE]||'Resumen';
-  const mods = NAV[ROLE].filter(k=>MOD[k].file);
+  const mods = (QUICK[ROLE]||NAV[ROLE].filter(k=>MOD[k].file)).filter(k=>MOD[k]&&MOD[k].file&&NAV[ROLE].includes(k));
 
   let html = `<div class="pagepad">
     <div class="hero">
@@ -534,9 +591,9 @@ async function renderHome(){
         <span class="chip2" id="chipB">${ic('star',15)} <b>—</b></span>
       </div>
     </div>
-    <div id="avisos"></div>
+    <div class="sechead">${ic('clipboard',16)} Lo que requiere tu atención</div>
     <div class="kpis" id="kpis"><div class="kpi"><div class="kv">…</div><div class="ks">cargando indicadores…</div></div></div>
-    <div class="sechead">${ic('grid',16)} Accesos de tu perfil</div>
+    <div class="sechead">${ic('grid',16)} Accesos rápidos</div>
     <div class="mods">`;
   mods.forEach(k=>{ const m=MOD[k];
     html += `<div class="modcard" onclick="ir('${k}')">
@@ -562,7 +619,6 @@ async function renderHome(){
       kpiCard('var(--azul)','Calificación cliente',(cp!=null?cp+'/10':'—'),'promedio del mes',{fn:"ir('"+calTgt+"')",txt:'Ver'});
     chip('chipA',`${ic('clipboard',15)} <b>${o.frenadosNE}</b> frenados por NE`);
     chip('chipB',`${ic('star',15)} <b>${o.listos}</b> listos para facturar`);
-    cargarAvisos();
   }
   else if(ROLE==='supervisor'){
     const prog=await cargarProg();
@@ -599,6 +655,7 @@ async function renderHome(){
 function sincronizar(btn){
   PROG=null; PROG_OK=true; if(typeof _cacheH!=='undefined'){ _cacheH.ots=null; _cacheH.etapas=null; }
   if(btn){ btn.disabled=true; const o=btn.innerHTML; btn.innerHTML='⟳ Sincronizando…'; setTimeout(()=>{btn.disabled=false;btn.innerHTML=o;},1200); }
+  cargarNotifs();
   const key=(location.hash||'#inicio').replace('#','');
   if(key==='calendario') renderCalendar();
   else if(key===''||key==='inicio') renderHome();
