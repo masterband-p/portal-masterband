@@ -7,14 +7,9 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>Cotizador de Servicios — Masterband</title>
+<link rel="stylesheet" href="mb-theme.css">
 <style>
-  :root{
-    --rojo:#C0001A; --rojo-d:#8f0013; --rojo-l:#F5E6E9;
-    --text:#1A1A1A; --dim:#666; --bg:#F5F5F3; --surface:#FFFFFF;
-    --border:#E2E2DF; --verde:#1E7A3E; --verde-l:#E7F3EC;
-    --amber:#B45309; --amber-l:#FEF3C7;
-    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
-  }
+  /* tokens heredados de mb-theme.css */
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;padding:16px}
   .wrap{max-width:1080px;margin:0 auto}
@@ -187,13 +182,13 @@
 
 <script>
 /* ===================== CONFIG ===================== */
-const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+const BACKEND = "https://script.google.com/macros/s/AKfycbx2E77kukvlK87QSSLSZX8500hUUM17wViI0aC9qiVmaaG4-p-QVCmrfoBvLpSaWuM/exec";
 const IVA = 0.19;
 /* Si se abre desde una orden abierta: ...CotizadorServicio.html?orden=2825 */
 const ORDEN = new URLSearchParams(location.search).get("orden") || "";
 
 /* Tarifas por cargo (promedio por cargo, Tarifario 2026, antes de IVA). 8 tipos de hora. */
-let TARIFAS = {
+const TARIFAS = {
   "Soldador":                      {ord:39931, extD:41472, ordN:50389, extN:56412, domD:60894, domExtD:68364, domN:71352, domExtN:83305},
   "Auxiliar de producción básico": {ord:28047, extD:28890, ordN:34940, extN:38737, domD:41691, domExtD:46615, domN:48584, domExtN:56462},
   "Auxiliar de producción avanzado":{ord:28983,extD:29887, ordN:36195, extN:40191, domD:43282, domExtD:48434, domN:50494, domExtN:58737},
@@ -477,25 +472,7 @@ function enviar(){
 }
 
 /* ===================== PERFILES DINÁMICOS ===================== */
-let OPCIONES = Object.keys(TARIFAS).map(c=>`<option value="${c}">${c}</option>`).join("");
-// ★ Refresca las opciones de perfil en los selects ya pintados (tras cargar el tarifario del backend)
-function refrescarOpciones(){
-  OPCIONES = Object.keys(TARIFAS).map(c=>`<option value="${c}">${c}</option>`).join("");
-  document.querySelectorAll('#perfiles .p-cargo').forEach(sel=>{
-    const v = sel.value; sel.innerHTML = OPCIONES; if(TARIFAS[v]) sel.value = v;
-  });
-}
-// ★ Carga el tarifario que mantiene gerencia (si existe); si no, usa el de respaldo
-async function cargarTarifario(){
-  try{
-    const res = await fetch(BACKEND + '?tabla=tarifario&nocache=' + Date.now(), {cache:'no-store'});
-    const d = await res.json();
-    if(d && d.ok && d.tarifas && Object.keys(d.tarifas).length){
-      TARIFAS = d.tarifas; refrescarOpciones();
-      if(typeof calcular==='function') calcular();
-    }
-  }catch(e){ /* usa el tarifario de respaldo */ }
-}
+const OPCIONES = Object.keys(TARIFAS).map(c=>`<option value="${c}">${c}</option>`).join("");
 function addPerfil(cargo,cant){
   const cont=document.getElementById("perfiles");
   const row=document.createElement("div");
@@ -517,13 +494,6 @@ function addPerfil(cargo,cant){
 
 /* ===================== INIT ===================== */
 (function init(){
-  // ★ Modo embebido (dentro del portal del cliente): oculta cabeceras propias
-  if(new URLSearchParams(location.search).get('embed')==='1'){
-    var st=document.createElement('style');
-    st.textContent='.topbar,.brandbar,header.top,.app-header{display:none!important}body{background:#fff}';
-    document.head.appendChild(st);
-  }
-  cargarTarifario();                             // ★ carga el tarifario de gerencia
   if(ORDEN){ document.getElementById("ordenNum").textContent=ORDEN; document.getElementById("ordenBanner").style.display="flex"; }
   addPerfil("Soldador",1);                       // primer perfil por defecto
   // Lun-Vie activos por defecto

@@ -5,14 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>Solicitudes de Órdenes Abiertas — Masterband</title>
+<link rel="stylesheet" href="mb-theme.css">
 <style>
-  :root{
-    --rojo:#C0001A; --rojo-d:#8f0013; --rojo-l:#F5E6E9;
-    --text:#1A1A1A; --dim:#666; --bg:#F5F5F3; --surface:#FFFFFF;
-    --border:#E2E2DF; --verde:#1E7A3E; --verde-l:#E7F3EC;
-    --amber:#B45309; --amber-l:#FEF3C7;
-    --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
-  }
+  /* tokens heredados de mb-theme.css */
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;padding:16px}
   .wrap{max-width:960px;margin:0 auto}
@@ -100,7 +95,7 @@
 </div>
 
 <script>
-const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+const BACKEND = "https://script.google.com/macros/s/AKfycbx2E77kukvlK87QSSLSZX8500hUUM17wViI0aC9qiVmaaG4-p-QVCmrfoBvLpSaWuM/exec";
 const CLAVE = "master2025";
 let TODAS = [], filtro = "SOLICITADA";
 const COP = n => "$" + Math.round(+n||0).toLocaleString("es-CO");
@@ -216,20 +211,5 @@ document.getElementById("tabs").addEventListener("click", e=>{
   t.classList.add("on"); filtro=t.dataset.e; render();
 });
 </script>
-
-<script>
-/* ===== MODO EMBEBIDO (dentro del Portal) ===== */
-(function(){
-  var q=new URLSearchParams(location.search);
-  if(q.get('embed')!=='1') return;
-  var rol=q.get('rol')||'';
-  window.__ROL__=rol;
-  var st=document.createElement('style');
-  st.textContent=".top{display:none!important}";
-  document.head.appendChild(st);
-  window.addEventListener('load',function(){ try{ var g=document.getElementById('gate'); if(g)g.style.display='none';var p=document.getElementById('panel'); if(p)p.style.display='block';if(typeof cargar==='function') cargar(); }catch(e){ console.warn('embed',e); } });
-})();
-</script>
-
 </body>
 </html>

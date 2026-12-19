@@ -23,7 +23,32 @@
   /* Tipografía y sombra */
   --font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;
   --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+  --sh:var(--shadow);
+  --shm:0 4px 16px rgba(16,24,40,.12);
   --radius:12px;
+
+  /* --- Alias de compatibilidad ---------------------------------------------
+     Varios módulos se construyeron con otro vocabulario de tokens. Estos alias
+     los redirigen a la paleta unificada de arriba, para que todos los módulos
+     hereden el MISMO color sin reescribir su CSS. Cambia el color canónico
+     (arriba) y cambia en todo el portal. */
+  --text:var(--ink);
+  --muted:var(--mut);
+  --accent:var(--rojo);
+  --ah:var(--rojo-d);
+  --aglow:var(--rojo-l);
+  --green:var(--verde);
+  --gdim:var(--verde-l);
+  --red:var(--rojo);
+  --rdim:var(--rojo-l);
+  --yellow:#F59E0B;
+  --ydim:var(--amber-l);
+  --adim:var(--amber-l);
+  --s2:var(--border2);
+  --surface2:var(--border2);
+  --b2:var(--border2);
+  --mono:'Courier New',monospace;
+  --ncols:4; /* default del Tablero (lo ajusta su JS en runtime) */
 }
 
 /* ---------------------------------------------------------------------------
