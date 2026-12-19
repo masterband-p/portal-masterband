@@ -121,6 +121,8 @@
 
 <script>
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+// Fase 3: token de sesión interno (lo pasa el shell en la URL del iframe)
+const MB_TOKEN = new URLSearchParams(location.search).get('token') || '';
 let CLIENTES = [], editandoUsuario = null, DISPONIBLES = [], IMPORT_ROWS = [];
 function toast(m,t){const c=document.getElementById('toast');const d=document.createElement('div');d.className='tst '+(t||'');d.textContent=m;c.appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .4s';setTimeout(()=>d.remove(),400);},3200);}
 
@@ -181,7 +183,7 @@ function editar(usuario){
 }
 function cerrarForm(){document.getElementById('form').classList.remove('on');editandoUsuario=null;}
 function guardar(){
-  const payload={tabla:'guardar_cliente',
+  const payload={tabla:'guardar_cliente',token:MB_TOKEN,
     cliente:document.getElementById('f-cliente').value.trim(),
     area:document.getElementById('f-area').value.trim(),
     usuario:document.getElementById('f-usuario').value.trim(),
@@ -205,7 +207,7 @@ function enviarReporteNE(){
   const msg=document.getElementById('ne-msg'),btn=document.getElementById('ne-btn');
   if(!cliente){msg.style.color='var(--rojo)';msg.textContent='Elige la empresa (cliente).';return;}
   btn.disabled=true;msg.style.color='var(--mut)';msg.textContent='Enviando…';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'reporte_ne',cliente:cliente,area:area})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'reporte_ne',token:MB_TOKEN,cliente:cliente,area:area})})
     .then(r=>r.json()).then(d=>{
       if(d&&d.ok){
         if(d.enviados){msg.style.color='var(--verde)';msg.textContent='✓ Reporte enviado con '+d.enviados+' NE pendiente(s).';}
@@ -216,7 +218,7 @@ function enviarReporteNE(){
 }
 function borrar(usuario){
   if(!confirm('¿Eliminar el acceso "'+usuario+'"? El cliente ya no podrá ingresar con él.'))return;
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'eliminar_cliente',usuario:usuario})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'eliminar_cliente',token:MB_TOKEN,usuario:usuario})})
     .then(r=>r.json()).then(d=>{if(!d.ok)throw new Error(d.error||'Error');toast('✓ Eliminado','ok');cargar();})
     .catch(e=>toast('✕ '+e.message,'err'));
 }
@@ -341,7 +343,7 @@ function confirmarImport(){
   });
   if(!filas.length){ toast('No hay filas válidas para crear','err'); return; }
   var btn=document.getElementById('imp-ok'); if(btn){btn.textContent='Creando…';btn.disabled=true;}
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'importar_usuarios',filas:filas})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'importar_usuarios',token:MB_TOKEN,filas:filas})})
     .then(function(r){return r.json();}).then(function(d){
       if(!d||!d.ok) throw new Error((d&&d.error)||'Error');
       toast('✓ '+d.creados+' creados · '+d.actualizados+' actualizados','ok');
