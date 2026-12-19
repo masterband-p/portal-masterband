@@ -441,7 +441,8 @@ function ir(key, filtro){
   else {
     const sep=m.file.includes('?')?'&':'?';
     const fq=filtro?('&filtro='+encodeURIComponent(filtro)):'';
-    const src=`${m.file}${sep}embed=1&rol=${encodeURIComponent(ROLE)}${fq}`;
+    const tk=TOKEN?('&token='+encodeURIComponent(TOKEN)):'';
+    const src=`${m.file}${sep}embed=1&rol=${encodeURIComponent(ROLE)}${tk}${fq}`;
     $('main').innerHTML = `<div class="modwrap">
         <div class="modloading" id="modloading"><div class="spin"></div><div>Cargando ${m.label}…</div></div>
         <iframe class="modframe" id="modframe" title="${m.label}"
