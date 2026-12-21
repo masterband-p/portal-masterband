@@ -88,7 +88,7 @@ const Q = new URLSearchParams(location.search);
 if (Q.get('embed') === '1') { const t=document.getElementById('topbar'); if(t) t.style.display='none'; }
 
 // Columnas del cuadro madre (0-indexado)
-const C = { ctz:0, cliente:4, contacto:5, area:6, oc:10, acta:14, ne:16, fin:18 };
+const C = { ctz:0, colilla:2, cliente:4, contacto:5, area:6, oc:10, acta:14, ne:16, fin:18 };
 
 let TRABAJOS = [];   // finalizados con alguna novedad
 let CARGA_OK = false;
@@ -146,7 +146,7 @@ async function cargar(){
         if(da){ area=da; areaInferida=true; }
       }
       TRABAJOS.push({
-        ctz:ctzRaw, cliente:String(f[C.cliente]||'').trim(), contacto:contacto,
+        ctz:ctzRaw, colilla:String(f[C.colilla]||'').trim(), cliente:String(f[C.cliente]||'').trim(), contacto:contacto,
         area:area, areaInferida:areaInferida, fin:fechaTxt(f[C.fin]),
         faltaOC, faltaNE, faltaAC
       });
@@ -202,6 +202,7 @@ function pintar(){
   if(!list.length){ document.getElementById('cont').innerHTML='<div class="tbl-wrap"><div class="empty">Sin trabajos pendientes con esos filtros. 🎉</div></div>'; return; }
   const filas=list.map(t=>`<tr>
     <td class="ctz">${t.ctz}</td>
+    <td>${t.colilla||'<span class="muted">—</span>'}</td>
     <td>${t.cliente||'<span class="muted">—</span>'}</td>
     <td>${t.area?(t.area+(t.areaInferida?' <span class="muted" title="Área deducida del contacto (en el cuadro decía Mantenimiento)" style="font-size:10px">(inferida)</span>':'')):'<span class="muted">—</span>'}</td>
     <td>${t.contacto||'<span class="muted">—</span>'}</td>
@@ -210,16 +211,16 @@ function pintar(){
   </tr>`).join('');
   document.getElementById('cont').innerHTML=
     `<div class="tbl-wrap"><table><thead><tr>
-      <th>Cotización</th><th>Cliente</th><th>Área</th><th>Contacto</th><th>Fecha fin</th><th>Novedades</th>
+      <th>Cotización</th><th>Colilla</th><th>Cliente</th><th>Área</th><th>Contacto</th><th>Fecha fin</th><th>Novedades</th>
     </tr></thead><tbody>${filas}</tbody></table></div>`;
 }
 
 function descargar(){
   const list=filtrados(); if(!list.length) return;
-  const head=['Cotización','Cliente','Área','Área inferida','Contacto','Fecha fin','Falta OC','Falta NE','Falta acta'];
-  const data=[head].concat(list.map(t=>[t.ctz,t.cliente,t.area, t.areaInferida?'Sí':'', t.contacto,t.fin, t.faltaOC?'Sí':'', t.faltaNE?'Sí':'', t.faltaAC?'Sí':'']));
+  const head=['Cotización','Colilla','Cliente','Área','Área inferida','Contacto','Fecha fin','Falta OC','Falta NE','Falta acta'];
+  const data=[head].concat(list.map(t=>[t.ctz,t.colilla,t.cliente,t.area, t.areaInferida?'Sí':'', t.contacto,t.fin, t.faltaOC?'Sí':'', t.faltaNE?'Sí':'', t.faltaAC?'Sí':'']));
   const ws=XLSX.utils.aoa_to_sheet(data);
-  ws['!cols']=[{wch:12},{wch:28},{wch:16},{wch:12},{wch:20},{wch:12},{wch:9},{wch:9},{wch:10}];
+  ws['!cols']=[{wch:12},{wch:10},{wch:28},{wch:16},{wch:12},{wch:20},{wch:12},{wch:9},{wch:9},{wch:10}];
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Pendientes');
   const hoy=new Date().toISOString().slice(0,10);
   XLSX.writeFile(wb,'pendientes_por_facturar_'+hoy+'.xlsx');
