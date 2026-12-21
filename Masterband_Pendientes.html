@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masterband · Pendientes por facturar</title>
+<link rel="stylesheet" href="mb-theme.css?v=2">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:14px}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .topbar h1{font-size:16px;font-weight:800}
+  .topbar .sub{font-size:12px;color:var(--dim)}
+  .wrap{max-width:1150px;margin:0 auto;padding:18px 22px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+  .kpi b{font-size:24px;font-weight:800;display:block}
+  .kpi span{font-size:11.5px;color:var(--dim);font-weight:600}
+  .kpi.oc b{color:var(--rojo)} .kpi.ne b{color:var(--amber)} .kpi.ac b{color:var(--azul)}
+  .filters{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .filters .fld{display:flex;flex-direction:column;gap:5px}
+  .filters label{font-size:11px;font-weight:700;color:var(--dim)}
+  .filters select{border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;font-family:inherit;background:#fff;min-width:170px}
+  .btn{border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+  .btn.p{background:var(--verde);color:#fff} .btn.p:hover{filter:brightness(.95)}
+  .btn.p:disabled{opacity:.5;cursor:default}
+  .btn.s{background:#fff;border:1px solid var(--border);color:var(--dim)}
+  .tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:auto;box-shadow:var(--shadow)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{position:sticky;top:0;background:#F7F8FA;text-align:left;padding:10px 12px;font-size:11.5px;color:var(--dim);font-weight:700;border-bottom:1px solid var(--border);white-space:nowrap}
+  td{padding:10px 12px;border-bottom:1px solid var(--border2);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#FBFCFD}
+  .ctz{font-weight:800}
+  .tag{display:inline-block;font-size:10.5px;font-weight:800;border-radius:6px;padding:2px 8px;margin:1px 3px 1px 0;white-space:nowrap}
+  .tag.oc{background:var(--rojo-l);color:var(--rojo)}
+  .tag.ne{background:var(--amber-l);color:var(--amber)}
+  .tag.ac{background:var(--azul-l);color:#2451a6}
+  .muted{color:var(--mut)}
+  .empty{padding:40px 16px;text-align:center;color:var(--mut)}
+  .err{padding:16px;background:#FFF7ED;border:1px solid #F3C98B;border-radius:12px;color:#92400E;font-size:13px}
+  .err a{color:var(--rojo);font-weight:700;cursor:pointer}
+  .spin{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--rojo);border-radius:50%;animation:sp .8s linear infinite;margin:30px auto}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="topbar" id="topbar">
+  <div><h1>Pendientes por facturar</h1><div class="sub">Trabajos finalizados a los que todavía les falta OC, NE o acta</div></div>
+  <button class="btn s" onclick="cargar()">⟳ Actualizar</button>
+</div>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="filters">
+    <div class="fld">
+      <label>Área de mantenimiento</label>
+      <select id="f-area" onchange="pintar()">
+        <option value="">Todas las áreas</option>
+        <option value="proceso">Proceso</option>
+        <option value="empaque">Empaque</option>
+        <option value="servicio">Servicio</option>
+        <option value="automatizacion">Automatización</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label>Contacto</label>
+      <select id="f-contacto" onchange="pintar()"><option value="">Todos los contactos</option></select>
+    </div>
+    <div class="fld">
+      <label>Tipo de novedad</label>
+      <select id="f-nov" onchange="pintar()">
+        <option value="">Cualquier novedad</option>
+        <option value="oc">Falta OC</option>
+        <option value="ne">Falta NE</option>
+        <option value="ac">Falta acta</option>
+      </select>
+    </div>
+    <button class="btn p" id="btn-xls" onclick="descargar()">⬇ Descargar Excel</button>
+  </div>
+  <div id="cont"><div class="spin"></div></div>
+</div>
+
+<script>
+const APPS_URL = 'https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec';
+const Q = new URLSearchParams(location.search);
+if (Q.get('embed') === '1') { const t=document.getElementById('topbar'); if(t) t.style.display='none'; }
+
+// Columnas del cuadro madre (0-indexado)
+const C = { ctz:0, cliente:4, contacto:5, area:6, oc:10, acta:14, ne:16, fin:18 };
+
+let TRABAJOS = [];   // finalizados con alguna novedad
+let CARGA_OK = false;
+let CONTACTO_AREA = {};  // contacto normalizado -> área real (desde CORREO PEP)
+const AREA_GENERICA = v => { const n=_na(v); return n==='' || n==='mantenimiento' || n==='mtto' || n==='manto'; };
+
+const _na = s => String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+const vacio = v => String(v==null?'':v).trim() === '';
+
+function fechaTxt(v){
+  if(v==null||v==='') return '';
+  if(v instanceof Date) return v.toLocaleDateString('es-CO');
+  const s=String(v);
+  let m=s.match(/(\d{4})-(\d{2})-(\d{2})/); if(m) return m[3]+'/'+m[2]+'/'+m[1];
+  m=s.match(/(\d{2})\/(\d{2})\/(\d{4})/); if(m) return m[0];
+  const d=new Date(s); return isNaN(d)?s:d.toLocaleDateString('es-CO');
+}
+
+async function cargar(){
+  document.getElementById('cont').innerHTML='<div class="spin"></div>';
+  try{
+    const [rRaw, rEt, rPep] = await Promise.all([
+      fetch(APPS_URL+'?nocache='+Date.now(), {cache:'no-store'}),
+      fetch(APPS_URL+'?tabla=etapas_consecutivo&nocache='+Date.now(), {cache:'no-store'}),
+      fetch(APPS_URL+'?tabla=correos_pep&nocache='+Date.now(), {cache:'no-store'})
+    ]);
+    const rows = await rRaw.json();
+    let etapas = {}; try{ const de=await rEt.json(); etapas=(de&&de.ok&&de.etapas)?de.etapas:{}; }catch(e){}
+    // Mapa contacto -> área real (solo áreas específicas, no genéricas)
+    CONTACTO_AREA = {};
+    try{ const pep=await rPep.json(); if(Array.isArray(pep)) pep.forEach(c=>{
+      if(c && c.nombre && c.area && !AREA_GENERICA(c.area)) CONTACTO_AREA[_na(c.nombre)] = String(c.area).trim();
+    }); }catch(e){}
+    if(!Array.isArray(rows)) throw new Error('respuesta inesperada');
+
+    TRABAJOS = [];
+    for(let i=0;i<rows.length;i++){
+      const f=rows[i];
+      const ctzRaw=String(f[C.ctz]||'').trim();
+      if(ctzRaw==='' || !/\d/.test(ctzRaw)) continue;         // encabezados / vacías
+      const ctz=ctzRaw.replace(/[^0-9]/g,'');
+      const et = etapas[ctz] ? etapas[ctz].etapa : null;
+      // Finalizado: etapa 5 (o 6 facturado). Usamos etapa del servidor; si no hay, miramos Estado trabajo.
+      const finalizado = (et!=null) ? (et>=5) : /finaliz/.test(_na(f[11]));
+      if(!finalizado) continue;
+      const faltaOC = vacio(f[C.oc]);
+      const faltaNE = vacio(f[C.ne]);
+      const faltaAC = vacio(f[C.acta]);
+      if(!(faltaOC||faltaNE||faltaAC)) continue;              // completo → no es novedad
+      const contacto=String(f[C.contacto]||'').trim();
+      // Área: si en el cuadro dice genérico "Mantenimiento", la derivamos del contacto
+      let area=String(f[C.area]||'').trim(), areaInferida=false;
+      if(AREA_GENERICA(area)){
+        const da=CONTACTO_AREA[_na(contacto)];
+        if(da){ area=da; areaInferida=true; }
+      }
+      TRABAJOS.push({
+        ctz:ctzRaw, cliente:String(f[C.cliente]||'').trim(), contacto:contacto,
+        area:area, areaInferida:areaInferida, fin:fechaTxt(f[C.fin]),
+        faltaOC, faltaNE, faltaAC
+      });
+    }
+    CARGA_OK=true;
+    llenarContactos();
+    pintar();
+  }catch(e){
+    CARGA_OK=false;
+    document.getElementById('cont').innerHTML='<div class="err">No se pudo cargar el cuadro de trabajos. '
+      +'<a onclick="cargar()">Reintentar</a></div>';
+    document.getElementById('kpis').innerHTML='';
+  }
+}
+
+function filtrados(){
+  const a=document.getElementById('f-area').value;
+  const c=document.getElementById('f-contacto').value;
+  const n=document.getElementById('f-nov').value;
+  return TRABAJOS.filter(t=>{
+    if(a && _na(t.area).indexOf(a)<0) return false;
+    if(c && _na(t.contacto)!==c) return false;
+    if(n==='oc' && !t.faltaOC) return false;
+    if(n==='ne' && !t.faltaNE) return false;
+    if(n==='ac' && !t.faltaAC) return false;
+    return true;
+  });
+}
+
+function llenarContactos(){
+  const sel=document.getElementById('f-contacto');
+  const prev=sel.value;
+  const set={};
+  TRABAJOS.forEach(t=>{ if(t.contacto) set[_na(t.contacto)]=t.contacto; });
+  const nombres=Object.keys(set).sort().map(k=>set[k]);
+  sel.innerHTML='<option value="">Todos los contactos</option>'+
+    nombres.map(n=>`<option value="${_na(n)}">${n.replace(/</g,'&lt;')}</option>`).join('');
+  if([...sel.options].some(o=>o.value===prev)) sel.value=prev;
+}
+
+function pintar(){
+  if(!CARGA_OK) return;
+  const list=filtrados();
+  // KPIs sobre el conjunto filtrado
+  const nOC=list.filter(t=>t.faltaOC).length, nNE=list.filter(t=>t.faltaNE).length, nAC=list.filter(t=>t.faltaAC).length;
+  document.getElementById('kpis').innerHTML=
+    `<div class="kpi"><b>${list.length}</b><span>Finalizados con pendiente</span></div>`+
+    `<div class="kpi oc"><b>${nOC}</b><span>Falta OC</span></div>`+
+    `<div class="kpi ne"><b>${nNE}</b><span>Falta NE</span></div>`+
+    `<div class="kpi ac"><b>${nAC}</b><span>Falta acta</span></div>`;
+  document.getElementById('btn-xls').disabled = !list.length;
+
+  if(!list.length){ document.getElementById('cont').innerHTML='<div class="tbl-wrap"><div class="empty">Sin trabajos pendientes con esos filtros. 🎉</div></div>'; return; }
+  const filas=list.map(t=>`<tr>
+    <td class="ctz">${t.ctz}</td>
+    <td>${t.cliente||'<span class="muted">—</span>'}</td>
+    <td>${t.area?(t.area+(t.areaInferida?' <span class="muted" title="Área deducida del contacto (en el cuadro decía Mantenimiento)" style="font-size:10px">(inferida)</span>':'')):'<span class="muted">—</span>'}</td>
+    <td>${t.contacto||'<span class="muted">—</span>'}</td>
+    <td>${t.fin||'<span class="muted">—</span>'}</td>
+    <td>${t.faltaOC?'<span class="tag oc">Falta OC</span>':''}${t.faltaNE?'<span class="tag ne">Falta NE</span>':''}${t.faltaAC?'<span class="tag ac">Falta acta</span>':''}</td>
+  </tr>`).join('');
+  document.getElementById('cont').innerHTML=
+    `<div class="tbl-wrap"><table><thead><tr>
+      <th>Cotización</th><th>Cliente</th><th>Área</th><th>Contacto</th><th>Fecha fin</th><th>Novedades</th>
+    </tr></thead><tbody>${filas}</tbody></table></div>`;
+}
+
+function descargar(){
+  const list=filtrados(); if(!list.length) return;
+  const head=['Cotización','Cliente','Área','Área inferida','Contacto','Fecha fin','Falta OC','Falta NE','Falta acta'];
+  const data=[head].concat(list.map(t=>[t.ctz,t.cliente,t.area, t.areaInferida?'Sí':'', t.contacto,t.fin, t.faltaOC?'Sí':'', t.faltaNE?'Sí':'', t.faltaAC?'Sí':'']));
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=[{wch:12},{wch:28},{wch:16},{wch:12},{wch:20},{wch:12},{wch:9},{wch:9},{wch:10}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Pendientes');
+  const hoy=new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,'pendientes_por_facturar_'+hoy+'.xlsx');
+}
+
+cargar();
+</script>
+</body>
+</html>
