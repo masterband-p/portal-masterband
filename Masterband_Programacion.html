@@ -545,6 +545,7 @@ async function syncGuardar(fecha, frente) {
     });
     const res  = await fetch(APPS_URL + '?' + params.toString());
     const data = await res.json();
+    if(data&&data._auth){ try{parent.postMessage({mbAuth:'expired'},'*');}catch(e){} }
     return data.ok;
   } catch(e) { return false; }
 }
@@ -571,6 +572,7 @@ async function syncGuardarDirecto(fecha, f) {
     });
     const res  = await fetch(APPS_URL + '?' + params.toString());
     const data = await res.json();
+    if(data&&data._auth){ try{parent.postMessage({mbAuth:'expired'},'*');}catch(e){} }
     return data.ok;
   } catch(e) { return false; }
 }
@@ -580,6 +582,7 @@ async function syncEliminar(rowIdx) {
   try {
     const res  = await fetch(APPS_URL + '?tabla=eliminar_frente&token=' + encodeURIComponent(MB_TOKEN) + '&rowIdx=' + rowIdx);
     const data = await res.json();
+    if(data&&data._auth){ try{parent.postMessage({mbAuth:'expired'},'*');}catch(e){} }
     return data.ok;
   } catch(e) { return false; }
 }
@@ -1081,6 +1084,7 @@ async function programarTentativa(){
     const params = new URLSearchParams({ tabla:'programar_fecha', token:MB_TOKEN, ctz, fecha, hora, por:(window.__ROL__||'ingeniero') });
     const res = await fetch(APPS_URL + '?' + params.toString());
     const d = await res.json();
+    if(d&&d._auth){ try{parent.postMessage({mbAuth:'expired'},'*');}catch(e){} throw new Error('Tu sesión expiró — vuelve a entrar al portal'); }
     if(!d || !d.ok) throw new Error((d&&d.error)||'No se pudo programar');
     toast('✓ Programado para '+fecha+' · se avisó al cliente', 'ok');
     if(d.cuadrillaPendiente) toast('⚠ Jornada creada sin cuadrilla asignada — asígnala en Frentes del día','');

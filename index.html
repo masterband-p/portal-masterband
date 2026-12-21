@@ -292,6 +292,7 @@
 
 /* ===================== CONFIG ===================== */
 const BACKEND = "https://script.google.com/macros/s/AKfycbw8rE7Wemj-RU-jfu9BqVb_i0FyeMvfVZtDtJHdyEwyz-JsPWNbXatPf13AHG_vG7OS/exec";
+const MODV = '5'; // versión de los módulos: súbela (6,7,…) cada vez que cambies un módulo, fuerza recarga sin caché
 
 /* ---------- Iconos corporativos (SVG de línea, estilo Lucide) ---------- */
 const PATHS = {
@@ -395,6 +396,15 @@ function entrar(){
     }).catch(e=>{ $('lerr').textContent='No se pudo conectar. Intenta de nuevo.'; btn.disabled=false; btn.textContent='Ingresar'; });
 }
 function salir(){ salirSilencioso(); location.reload(); }
+// Un módulo (iframe) avisa que el backend rechazó por sesión vencida/ inválida
+function sesionExpirada(){
+  salirSilencioso();
+  $('app').style.display='none';
+  $('login').style.display='';
+  const le=$('lerr'); if(le) le.textContent='Tu sesión expiró. Vuelve a iniciar sesión.';
+  const u=$('usr'); if(u) u.focus();
+}
+window.addEventListener('message', function(e){ if(e&&e.data&&e.data.mbAuth==='expired') sesionExpirada(); });
 function salirSilencioso(){ try{ localStorage.removeItem('mb_token'); localStorage.removeItem('mb_role'); localStorage.removeItem('mb_nombre'); }catch(e){} }
 function togglePwd(){ const i=$('pwd'),b=$('pwdtog'); if(!i)return; if(i.type==='password'){ i.type='text'; b.textContent='🙈'; } else { i.type='password'; b.textContent='👁'; } i.focus(); }
 function capsHint(e){ try{ const on=e.getModifierState&&e.getModifierState('CapsLock'); const el=$('capsHint'); if(el) el.style.display=on?'block':'none'; }catch(_){} }
@@ -443,7 +453,7 @@ function ir(key, filtro){
     const sep=m.file.includes('?')?'&':'?';
     const fq=filtro?('&filtro='+encodeURIComponent(filtro)):'';
     const tk=TOKEN?('&token='+encodeURIComponent(TOKEN)):'';
-    const src=`${m.file}${sep}embed=1&rol=${encodeURIComponent(ROLE)}${tk}${fq}`;
+    const src=`${m.file}${sep}embed=1&rol=${encodeURIComponent(ROLE)}${tk}${fq}&v=${MODV}`;
     $('main').innerHTML = `<div class="modwrap">
         <div class="modloading" id="modloading"><div class="spin"></div><div>Cargando ${m.label}…</div></div>
         <iframe class="modframe" id="modframe" title="${m.label}"

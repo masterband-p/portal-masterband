@@ -693,9 +693,11 @@ async function postJSON(payload) {
     body: JSON.stringify(Object.assign({ token: MB_TOKEN }, payload))
   });
   const text = await res.text();
-  return JSON.parse(text);
+  const data = JSON.parse(text);
+  if (data && data._auth) { try{ parent.postMessage({mbAuth:'expired'},'*'); }catch(e){} }
+  return data;
 }
-const PASS     = { gerencia: 'master2025', ingeniero: 'ing2025' };
+// Fase 3: contraseñas eliminadas del código. El acceso se valida en el Portal (token).
 const LKEY     = 'mb_ots_v4';
 const NKEY     = 'mb_notas_v4';
 
@@ -870,21 +872,9 @@ function pickRole(r) {
   document.getElementById('r-i').classList.toggle('on', r === 'ingeniero');
 }
 function login() {
-  const p = document.getElementById('lpass').value.trim().toLowerCase();
-  if (p === PASS[chosen]) {
-    role = chosen;
-    document.getElementById('lerr').textContent = '';
-    document.getElementById('lpass').value = '';
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app').style.display = 'block';
-    document.getElementById('urole').textContent = role === 'gerencia' ? 'Gerencia' : 'Ingeniero';
-    buildNav();
-    renderAll();
-    sync();
-  } else {
-    document.getElementById('lerr').textContent = 'Contraseña incorrecta.';
-    document.getElementById('lpass').value = '';
-  }
+  // El acceso ya no se valida con contraseñas locales: se gestiona desde el Portal Masterband (token).
+  var le = document.getElementById('lerr');
+  if (le) le.textContent = 'Por seguridad, ingresa a este módulo desde el Portal Masterband.';
 }
 function logout() {
   document.getElementById('login-screen').style.display = 'flex';
