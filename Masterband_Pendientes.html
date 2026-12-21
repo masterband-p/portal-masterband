@@ -97,6 +97,13 @@ const AREA_GENERICA = v => { const n=_na(v); return n==='' || n==='mantenimiento
 
 const _na = s => String(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
 const vacio = v => String(v==null?'':v).trim() === '';
+// "Falta/pendiente": vacío, o un texto que marca pendiente (pdte, pendiente, sin, n/a…).
+// Un valor real (p. ej. un número de OC/NE o "SI" en acta) NO cuenta como pendiente.
+const pendiente = v => {
+  const n = _na(v);
+  if(n==='' || n==='-' || n==='--') return true;
+  return /(^|[^a-z])(pdte|pdt|pend|pendiente|sin|falta|no tiene|n\/?a)([^a-z]|$)/.test(n);
+};
 
 function fechaTxt(v){
   if(v==null||v==='') return '';
@@ -134,9 +141,9 @@ async function cargar(){
       // Finalizado: etapa 5 (o 6 facturado). Usamos etapa del servidor; si no hay, miramos Estado trabajo.
       const finalizado = (et!=null) ? (et>=5) : /finaliz/.test(_na(f[11]));
       if(!finalizado) continue;
-      const faltaOC = vacio(f[C.oc]);
-      const faltaNE = vacio(f[C.ne]);
-      const faltaAC = vacio(f[C.acta]);
+      const faltaOC = pendiente(f[C.oc]);
+      const faltaNE = pendiente(f[C.ne]);
+      const faltaAC = pendiente(f[C.acta]);
       if(!(faltaOC||faltaNE||faltaAC)) continue;              // completo → no es novedad
       const contacto=String(f[C.contacto]||'').trim();
       // Área: si en el cuadro dice genérico "Mantenimiento", la derivamos del contacto
