@@ -69,9 +69,14 @@
     <div style="font-weight:800;font-size:15px;margin-bottom:4px">Reporte de NE pendientes al cliente</div>
     <div class="hint" style="margin-bottom:12px">Envía al cliente el listado de trabajos ejecutados y con acta firmada que están pendientes por Nota de Entrada (NE). También se envía automáticamente cada semana a cada área con pendientes.</div>
     <div class="grid">
-      <div class="fld"><label>Empresa (cliente)</label><input id="ne-cliente" placeholder="Nombre real del cliente" list="empresas" autocomplete="off"></div>
-      <div class="fld"><label>Área (opcional)</label><input id="ne-area" placeholder="Ej. Proceso (vacío = todas)"></div>
+      <div class="fld"><label>Empresa (cliente)</label><input id="ne-cliente" placeholder="Nombre real del cliente" list="empresas" autocomplete="off" onchange="previewDestinatariosNE()"></div>
+      <div class="fld"><label>Área (opcional)</label><input id="ne-area" placeholder="Ej. Proceso (vacío = todas)" onchange="previewDestinatariosNE()"></div>
     </div>
+    <div style="margin-top:12px">
+      <button class="btn s" type="button" onclick="previewDestinatariosNE()">👁 Ver destinatarios</button>
+      <div id="ne-dest" style="margin-top:8px;font-size:12.5px;line-height:1.5;color:var(--dim)"></div>
+    </div>
+    <div class="fld" style="margin-top:10px"><label>Agregar correos (separados por coma)</label><input id="ne-extra" placeholder="correo1@empresa.com, correo2@empresa.com" autocomplete="off"></div>
     <div style="display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap">
       <button class="btn g" id="ne-btn" onclick="enviarReporteNE()">📧 Enviar reporte al cliente</button>
       <span id="ne-msg" style="font-size:12.5px;color:var(--mut)"></span>
@@ -201,18 +206,37 @@ function guardar(){
       toast('✓ Guardado','ok');cerrarForm();cargar();})
     .catch(e=>toast('✕ '+e.message,'err')).finally(()=>{btn.textContent='Guardar';btn.disabled=false;});
 }
+function previewDestinatariosNE(){
+  const cliente=document.getElementById('ne-cliente').value.trim();
+  const area=document.getElementById('ne-area').value.trim();
+  const box=document.getElementById('ne-dest');
+  if(!cliente){ box.innerHTML=''; return; }
+  box.textContent='Consultando destinatarios…';
+  fetch(BACKEND+'?tabla=destinatarios_ne&nocache='+Date.now()+'&cliente='+encodeURIComponent(cliente)+'&area='+encodeURIComponent(area),{cache:'no-store'})
+    .then(r=>r.json()).then(d=>{
+      if(!d||!d.ok){ box.innerHTML='<span style="color:var(--rojo)">No se pudo consultar: '+((d&&d.error)||'')+'</span>'; return; }
+      const to=(d.to||[]), cc=(d.cc||[]);
+      const ambito = area? ('área '+area) : 'toda la empresa — líderes y jefe de las 4 áreas';
+      box.innerHTML =
+        '<div><b>Para ('+ambito+'):</b> '+(to.length? to.join(', ') : '<span style="color:var(--rojo)">— ninguno encontrado —</span>')+'</div>'+
+        '<div style="margin-top:4px;color:var(--mut)"><b>En copia:</b> '+cc.join(', ')+'</div>'+
+        (to.length?'':'<div style="color:#b7791f;margin-top:4px">No hay líderes/jefe con correo para ese filtro. Agrégalos en CORREO PEP, o añade correos abajo.</div>');
+    }).catch(e=>{ box.innerHTML='<span style="color:var(--rojo)">Error de conexión</span>'; });
+}
 function enviarReporteNE(){
   const cliente=document.getElementById('ne-cliente').value.trim();
   const area=document.getElementById('ne-area').value.trim();
+  const extra=document.getElementById('ne-extra').value.trim();
   const msg=document.getElementById('ne-msg'),btn=document.getElementById('ne-btn');
   if(!cliente){msg.style.color='var(--rojo)';msg.textContent='Elige la empresa (cliente).';return;}
   btn.disabled=true;msg.style.color='var(--mut)';msg.textContent='Enviando…';
-  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'reporte_ne',token:MB_TOKEN,cliente:cliente,area:area})})
+  fetch(BACKEND,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({tabla:'reporte_ne',token:MB_TOKEN,cliente:cliente,area:area,extra:extra})})
     .then(r=>r.json()).then(d=>{
       if(d&&d.ok){
-        if(d.enviados){msg.style.color='var(--verde)';msg.textContent='✓ Reporte enviado con '+d.enviados+' NE pendiente(s).';}
+        if(d.enviados){msg.style.color='var(--verde)';msg.textContent='✓ Reporte enviado ('+d.enviados+' NE) a: '+((d.destinatarios||[]).join(', ')||'—');}
         else{msg.style.color='var(--mut)';msg.textContent=(d.aviso||'No hay NE pendientes para ese filtro.');}
-      }else{msg.style.color='var(--rojo)';msg.textContent='✕ '+((d&&d.error)||'Error');}
+      }else if(d&&d._auth){ msg.style.color='var(--rojo)';msg.textContent='Tu sesión expiró — vuelve a entrar al portal'; try{parent.postMessage({mbAuth:'expired'},'*');}catch(e){} }
+      else{msg.style.color='var(--rojo)';msg.textContent='✕ '+((d&&d.error)||'Error');}
       btn.disabled=false;
     }).catch(e=>{msg.style.color='var(--rojo)';msg.textContent='✕ Error de conexión';btn.disabled=false;});
 }
